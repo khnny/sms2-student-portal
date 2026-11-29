@@ -13,14 +13,32 @@ $rows = [
     'Standing' => $p['standing'] ?? null, 'Mobile' => $p['mobile'] ?? null, 'Address' => $p['address'] ?? null,
     'Guardian' => $p['guardian'] ?? null, 'Guardian contact' => $p['guardian_contact'] ?? null,
 ];
-portal_header('My profile', 'profile', $user);
+$initials = '';
+foreach (array_slice(preg_split('/\s+/', trim((string) ($p['name'] ?? $user['name']))) ?: [], 0, 2) as $part) {
+    $initials .= strtoupper(substr($part, 0, 1));
+}
+portal_header('My profile', 'profile', $user, 'Your student record from the Registrar.');
 ?>
+<section class="portal-card mb-3">
+    <div class="sp-profile-head">
+        <span class="sp-profile-avatar"><?= e($initials ?: 'ST') ?></span>
+        <div class="min-w-0">
+            <h2><?= e(($p['name'] ?? '') !== '' ? $p['name'] : $user['name']) ?></h2>
+            <div class="text-muted small"><?= e(implode(' · ', array_filter([$p['student_id'] ?? $user['student_id'] ?? '', $p['program'] ?? '', $p['section'] ?? '']))) ?></div>
+            <div class="d-flex flex-wrap gap-2 mt-2">
+                <?php if (!empty($p['enrollment_status'])): ?><?= portal_status_badge($p['enrollment_status']) ?><?php endif; ?>
+                <?php if (!empty($p['school_year'])): ?><span class="badge text-bg-light">AY <?= e($p['school_year']) ?></span><?php endif; ?>
+            </div>
+        </div>
+    </div>
+</section>
 <section class="portal-card">
-    <dl class="row mb-0">
+    <div class="sp-section-h"><h2>Student information</h2></div>
+    <dl class="sp-kv">
         <?php foreach ($rows as $label => $value): ?>
-            <dt class="col-sm-4 fw-normal text-muted"><?= e($label) ?></dt><dd class="col-sm-8"><?= e(($value ?? '') !== '' ? $value : '—') ?></dd>
+            <div><dt><?= e($label) ?></dt><dd><?= e(($value ?? '') !== '' ? $value : '—') ?></dd></div>
         <?php endforeach; ?>
     </dl>
-    <p class="small text-muted mt-3 mb-0">Records are kept by the Registrar in SMS 2. Ask the Registrar to correct anything here.</p>
+    <?= portal_note('Records are kept by the Registrar in SMS 2. Ask the Registrar to correct anything here.', 'fa-circle-info', 'mt-3') ?>
 </section>
 <?php portal_footer();

@@ -2,19 +2,19 @@
 /** Page shell: top bar, side navigation, flash message. */
 declare(strict_types=1);
 
-function portal_header(string $title, string $active, array $user): void
+function portal_header(string $title, string $active, array $user, string $lead = ''): void
 {
-    // Sidebar, grouped like the CRAD (SMS 2) student sidebar. Each enabled
-    // module (src/modules/*.php) adds its own entries between Dashboard and the rest.
+    // Sidebar, grouped like the CRAD (SMS 2) sidebar: small section labels, then links.
+    // Each enabled module (src/modules/*/module.php) adds its own section between Main and Account.
     // The Announcement Bulletin comes first: it is the page students land on after sign-in.
-    $nav = array_merge(
-        [['index', 'Announcement Bulletin', 'fa-bullhorn'], ['dashboard', 'Dashboard', 'fa-gauge']],
-        portal_module_nav(),
-        [
-            ['notifications', 'Notifications', 'fa-bell'],
-            ['profile', 'My profile', 'fa-id-card'],
-        ]
-    );
+    $nav = [['label' => 'Main'], ['index', 'Announcement Bulletin', 'fa-bullhorn'], ['dashboard', 'Dashboard', 'fa-gauge']];
+    foreach (portal_modules() as $module) {
+        if ($module['nav']) {
+            $nav[] = ['label' => (string) $module['label']];
+            array_push($nav, ...$module['nav']);
+        }
+    }
+    array_push($nav, ['label' => 'Account'], ['notifications', 'Notifications', 'fa-bell'], ['profile', 'My profile', 'fa-id-card']);
     $isActive = static function (string $key) use ($active): bool {
         return $key === $active;
     };
@@ -28,22 +28,28 @@ function portal_header(string $title, string $active, array $user): void
     $crumbs = $active === 'index' ? [] : [$title];
     ?>
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="light" data-bs-theme="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= e($title) ?> · <?= e(PORTAL_APP_NAME) ?></title>
     <base href="<?= e(portal_base_url()) ?>/"><?php /* links are relative to the portal root, also from module folders like crad/ */ ?>
-    <script>try{var t=localStorage.getItem('portal-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+    <link rel="icon" href="assets/img/bcp-crest.png" type="image/png">
+    <script>try{var t=localStorage.getItem('portal-theme');if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t);document.documentElement.setAttribute('data-bs-theme',t);}}catch(e){}</script>
     <link rel="stylesheet" href="assets/vendor/bootstrap/bootstrap.min.css">
     <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="assets/vendor/fonts/inter.css">
-    <link rel="stylesheet" href="assets/css/portal.css?v=3">
+    <link rel="stylesheet" href="assets/css/portal.css?v=4">
 </head>
 <body class="sms-app">
 <header class="sp-topbar">
     <button class="sp-icon-btn sp-menu" type="button" data-sp-menu aria-label="Menu"><i class="fa-solid fa-bars"></i></button>
     <a class="sp-brand" href="index.php"><img src="assets/img/bcp-crest.png" alt=""><span>BCP</span><small>Student Portal</small></a>
+    <div class="sp-search" role="search">
+        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+        <input type="search" placeholder="Search pages..." aria-label="Search portal pages" autocomplete="off" data-sp-search aria-controls="spSearchList">
+        <ul class="sp-search-list" id="spSearchList" hidden></ul>
+    </div>
     <div class="sp-top-right">
         <span class="sp-clock d-none d-md-inline" data-sp-clock><?= e(date('h:i:s A')) ?></span>
         <button class="sp-icon-btn sp-theme" type="button" data-sp-theme aria-label="Dark mode"><i class="fa-regular fa-moon"></i></button>
@@ -53,7 +59,7 @@ function portal_header(string $title, string $active, array $user): void
                 <span class="sp-avatar"><?= e($initials ?: 'ST') ?></span><span class="d-none d-sm-inline"><?= e($user['name']) ?></span>
             </button>
             <div class="dropdown-menu dropdown-menu-end sp-user-menu">
-                <div class="px-3 py-2"><div class="fw-semibold"><?= e($user['name']) ?></div><div class="small text-muted"><?= e($user['student_id'] ?? '') ?></div></div>
+                <div class="sp-user-head"><span class="sp-avatar"><?= e($initials ?: 'ST') ?></span><div><b><?= e($user['name']) ?></b><small><?= e($user['student_id'] ?? 'Student') ?></small></div></div>
                 <div class="dropdown-divider"></div>
                 <a class="dropdown-item" href="profile.php"><i class="fa-regular fa-id-card me-2"></i>My profile</a>
                 <a class="dropdown-item" href="notifications.php"><i class="fa-regular fa-bell me-2"></i>Notifications</a>
@@ -70,7 +76,9 @@ function portal_header(string $title, string $active, array $user): void
 <nav class="sp-sidebar" id="portalNav" aria-label="Portal">
     <ul class="sp-nav">
         <?php foreach ($nav as $i => $item): ?>
-            <?php if (isset($item['group'])):
+            <?php if (isset($item['label'])): ?>
+                <li class="sp-nav-label"><?= e($item['label']) ?></li>
+            <?php elseif (isset($item['group'])):
                 $open = false;
                 foreach ($item['items'] as [$k]) { $open = $open || $isActive($k); } ?>
                 <li class="sp-group<?= $open ? ' open' : '' ?>">
@@ -86,11 +94,12 @@ function portal_header(string $title, string $active, array $user): void
             <?php endif; ?>
         <?php endforeach; ?>
     </ul>
+    <div class="sp-side-foot"><img src="assets/img/bcp-crest.png" alt=""><span>Bestlink College of the Philippines</span></div>
 </nav>
 <div class="sp-content">
     <main class="sp-main">
-        <nav class="sp-crumbs" aria-label="breadcrumb"><a href="index.php"><i class="fa-solid fa-house"></i></a><span>/</span><a href="index.php">Student Portal</a><span>/</span><b><?= e($active === 'index' ? 'Announcement Bulletin' : $title) ?></b></nav>
-        <?php if ($active !== 'crad/index.php'): ?><h1 class="sp-title"><?= e($title) ?></h1><?php endif; ?>
+        <nav class="sp-crumbs" aria-label="breadcrumb"><a href="index.php" aria-label="Home"><i class="fa-solid fa-house"></i></a><span>/</span><a href="index.php">Student Portal</a><span>/</span><b><?= e($active === 'index' ? 'Announcement Bulletin' : $title) ?></b></nav>
+        <div class="sp-page-head"><div><h1 class="sp-title"><?= e($title) ?></h1><?php if ($lead !== ''): ?><p class="sp-lead"><?= e($lead) ?></p><?php endif; ?></div></div>
         <?php if ($flash): ?>
             <div class="alert alert-<?= e($flash['type']) ?>"><?= e($flash['message']) ?></div>
         <?php endif; ?>
@@ -112,7 +121,7 @@ function portal_footer(): void
     <footer class="sp-footer"><span>&copy; <?= e(date('Y')) ?> Bestlink College of the Philippines. All rights reserved.</span><span>BCP Student Portal</span></footer>
 </div>
 <script src="assets/vendor/bootstrap/bootstrap.bundle.min.js"></script>
-<script src="assets/js/portal.js?v=1" defer></script>
+<script src="assets/js/portal.js?v=2" defer></script>
 </body>
 </html>
     <?php
@@ -138,7 +147,7 @@ function portal_status_badge(?string $status): string
 
 function portal_empty(string $text): string
 {
-    return '<p class="text-muted mb-0"><i class="fa-regular fa-folder-open me-2"></i>' . e($text) . '</p>';
+    return '<p class="sp-empty"><i class="fa-regular fa-folder-open"></i><span>' . e($text) . '</span></p>';
 }
 
 /** Card heading used by the step forms (src/modules/<key>/steps/*.php). */

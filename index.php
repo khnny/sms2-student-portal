@@ -5,14 +5,21 @@ require_once __DIR__ . '/src/core/bootstrap.php';
 require_once __DIR__ . '/src/core/layout.php';
 $user = portal_require_login();
 $items = portal_api('announcements') ?? [];
-portal_header('Announcement Bulletin', 'index', $user);
+portal_header('Announcement Bulletin', 'index', $user, 'News and deadlines from CRAD and the college.');
 ?>
 <?php if (!$items): ?><section class="portal-card"><?= portal_empty('No announcements right now.') ?></section><?php endif; ?>
-<?php foreach ($items as $a): ?>
-    <article class="portal-card mb-3">
-        <div class="d-flex justify-content-between"><h2 class="h5 mb-1"><?= e($a['title']) ?></h2><span class="badge text-bg-light"><?= e($a['category']) ?></span></div>
-        <p class="small text-muted mb-2"><?= e($a['posted_by']) ?> · <?= e($a['posted_at']) ?></p>
-        <div><?= nl2br(e($a['body'])) ?></div>
+<div class="sp-bulletin">
+<?php foreach ($items as $a): $ts = strtotime((string) $a['posted_at']) ?: null; ?>
+    <article class="portal-card">
+        <div class="sp-ann p-0 border-0">
+            <div class="sp-ann-date" aria-hidden="true"><b><?= e($ts ? date('j', $ts) : '•') ?></b><small><?= e($ts ? date('M', $ts) : '') ?></small></div>
+            <div class="min-w-0 flex-grow-1">
+                <h3><?= e($a['title']) ?></h3>
+                <div class="sp-ann-meta"><span class="sp-chip"><?= e($a['category']) ?></span> · <?= e($a['posted_by']) ?> · <?= e($a['posted_at']) ?></div>
+            </div>
+        </div>
+        <div class="sp-ann-body"><?= nl2br(e($a['body'])) ?></div>
     </article>
 <?php endforeach; ?>
+</div>
 <?php portal_footer();

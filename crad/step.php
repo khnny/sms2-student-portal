@@ -135,11 +135,9 @@ $state = (string) ($step['state'] ?? 'current');
 $tone = ['done' => 'green', 'attention' => 'rose', 'locked' => 'slate', 'waiting' => 'blue', 'current' => 'blue'][$state] ?? 'blue';
 $inPortal = empty($action['path']);
 
-portal_header($action['label'], $self, $user);
+$lead = $step ? 'Step ' . $step['no'] . ' of the CRAD process' . (!empty($step['summary']) ? ' · ' . $step['summary'] : '') : 'CRAD research step';
+portal_header($action['label'], $self, $user, $lead);
 ?>
-<p class="text-muted mb-4">
-    <?php if ($step): ?>Step <?= e((string) $step['no']) ?> of the CRAD process<?= !empty($step['summary']) ? ' · ' . e($step['summary']) : '' ?><?php else: ?>CRAD research step<?php endif; ?>
-</p>
 <div class="row g-3">
     <div class="col-lg-7">
         <?php if ($inPortal && is_file(__DIR__ . '/../src/modules/crad/steps/' . $do . '.php')): ?>
