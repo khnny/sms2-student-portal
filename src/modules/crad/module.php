@@ -55,6 +55,17 @@ return [
         switch ($type) {
             case 'research.title_status_changed':
                 return ['Title status: ' . ($d['status'] ?? 'updated'), 'Your research title "' . ($d['title'] ?? '') . '" is now ' . ($d['status'] ?? 'updated') . '.'];
+            case 'research.panel_application_status_changed':
+                $status = (string) ($d['status'] ?? 'updated');
+                $ref = !empty($d['application_ref']) ? ' ' . $d['application_ref'] : '';
+                $body = [
+                    'Under Review' => 'CRAD is reviewing your defense application' . $ref . '.',
+                    'Approved' => 'Your defense application' . $ref . ' was approved. CRAD will assign your panel and set the schedule.',
+                    'Scheduled' => 'Your defense application' . $ref . ' is scheduled. Open Defense application to see the date and venue.',
+                    'Completed' => 'Your defense for application' . $ref . ' is completed.',
+                    'Rejected' => 'Your defense application' . $ref . ' was returned by CRAD. Edit it and submit again.',
+                ][$status] ?? 'Your defense application' . $ref . ' is now ' . $status . '.';
+                return ['Defense application: ' . ($status === 'Rejected' ? 'Returned' : $status), $body];
             case 'research.adviser_assigned':
                 return ['Adviser assigned', ($d['adviser'] ?? 'An adviser') . ' is now the adviser of group ' . ($d['group_number'] ?? '') . '.'];
             case 'submission.reviewed':

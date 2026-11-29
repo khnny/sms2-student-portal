@@ -126,7 +126,9 @@ function portal_status_badge(?string $status): string
         $class = 'text-bg-success';
     } elseif (preg_match('/reject|returned|revision|failed|cancel/', $s)) {
         $class = 'text-bg-danger';
-    } elseif (preg_match('/pending|review|submitted|scheduled|progress|sent|assigned|active/', $s)) {
+    } elseif (preg_match('/scheduled/', $s)) {
+        $class = 'text-bg-info';
+    } elseif (preg_match('/pending|review|submitted|progress|sent|assigned|active/', $s)) {
         $class = 'text-bg-primary';
     }
     $label = $status !== null && $status !== '' ? (string) $status : 'None';
