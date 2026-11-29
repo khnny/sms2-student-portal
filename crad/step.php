@@ -84,10 +84,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($endpoints[$do])) {
         case 'panel':
             $form['action'] = in_array($_POST['action'] ?? '', ['save_details', 'upload_document', 'submit'], true) ? (string) $_POST['action'] : '';
             if ($form['action'] === 'save_details') {
-                $form += ['research_title' => $in('research_title', 255), 'adviser_name' => $in('adviser_name', 160), 'members_text' => $in('members_text', 2000)];
+                $form += ['research_title' => $in('research_title', 255), 'adviser_name' => $in('adviser_name', 160), 'members_text' => $in('members_text', 2000), 'defense_type' => $in('defense_type', 40)];
             } elseif ($form['action'] === 'upload_document') {
                 $form['doc_type'] = $in('doc_type', 40);
-                $file = ['document', portal_upload_from_request('document', 20, ['pdf', 'png', 'jpg', 'jpeg'])];
+                $file = ['document', portal_upload_from_request('document', 10, ['pdf', 'png', 'jpg', 'jpeg'])];
             }
             break;
         case 'payment':
