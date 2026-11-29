@@ -7,6 +7,8 @@ RUN apt-get update \
     && a2enmod headers rewrite \
     # Honour the .htaccess files that block config/, src/, database/ and storage/
     && sed -i 's/AllowOverride None/AllowOverride All/g' /etc/apache2/apache2.conf \
+    # PHP's default upload limit is 2 MB; the portal forwards uploads of up to 15 MB to SMS 2 (same limits as SMS 2)
+    && printf '%s\n' 'upload_max_filesize=16M' 'post_max_size=20M' > /usr/local/etc/php/conf.d/uploads.ini \
     && rm -rf /var/lib/apt/lists/*
 
 COPY . /var/www/html/
