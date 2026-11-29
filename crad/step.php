@@ -169,6 +169,9 @@ portal_header($action['label'], $self, $user, $lead);
         <?php endif; ?>
     </div>
     <div class="col-lg-5">
+        <?php if ($do === 'chapters' && is_array($chapters)): ?>
+            <?= portal_file_size_guide((int) ($chapters['max_mb'] ?? 10)) ?>
+        <?php endif; ?>
         <?php if ($step && !empty($step['list']['rows'])): ?>
             <section class="portal-card mb-3">
                 <div class="sp-section-h"><h2>Records</h2></div>
@@ -199,7 +202,19 @@ document.querySelectorAll('[data-sp-upload]').forEach(function (form) {
     input.addEventListener('change', function () {
         var f = input.files[0];
         if (name) { name.textContent = f ? f.name : 'No file selected'; }
-        input.setCustomValidity(f && f.size > max ? 'This file is too big.' : '');
+        var tooBig = f && f.size > max;
+        var msg = tooBig ? 'This file is ' + (f.size / 1048576).toFixed(1) + ' MB. The limit is ' + (max / 1048576) + ' MB.' + (document.querySelector('[data-sp-size-guide]') ? ' See "File too big?" on this page to make it smaller.' : '') : '';
+        input.setCustomValidity(msg);
+        var warn = form.querySelector('[data-sp-too-big]');
+        if (!warn) {
+            warn = document.createElement('div');
+            warn.className = 'small text-danger fw-semibold mt-2';
+            warn.setAttribute('data-sp-too-big', '');
+            warn.setAttribute('role', 'alert');
+            input.insertAdjacentElement('afterend', warn);
+        }
+        warn.textContent = msg;
+        warn.hidden = !tooBig;
     });
     form.addEventListener('submit', function () {
         var btn = form.querySelector('button[type=submit]');

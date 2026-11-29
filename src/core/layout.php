@@ -165,6 +165,20 @@ function portal_note(string $text, string $icon = 'fa-circle-info', string $clas
     return '<div class="sp-note ' . e($class) . '"><i class="fa-solid ' . e($icon) . ' mt-1"></i><span>' . e($text) . '</span></div>';
 }
 
+/** "File too big?" guide: how a student makes a PDF or Word file small enough to upload. */
+function portal_file_size_guide(int $maxMb): string
+{
+    $steps = [
+        '<b>Shrink the pictures first (Word).</b> Click any picture, then Picture Format &rarr; Compress Pictures. Uncheck "Apply only to this picture", choose 150 ppi (Web), then save.',
+        '<b>Save as a smaller PDF (Word).</b> File &rarr; Save As &rarr; PDF, then choose "Minimum size (publishing online)" before saving.',
+        '<b>Already a PDF?</b> Compress it with a free tool such as iLovePDF (Compress PDF) or Adobe Acrobat online, then upload the smaller file. These tools upload your file to their site.',
+        '<b>Scanned pages?</b> Scan at 150 to 200 dpi in grayscale instead of color photos.',
+    ];
+    return '<section class="portal-card mb-3" data-sp-size-guide><div class="sp-section-h"><h2><i class="fa-solid fa-file-zipper me-2"></i>File too big?</h2></div>'
+        . '<p class="small text-muted mb-2">The limit is ' . e((string) $maxMb) . ' MB per file. Most large files are big because of pictures or scans, and get much smaller with these steps:</p>'
+        . '<ol class="small mb-0 ps-3">' . implode('', array_map(static fn(string $s): string => '<li class="mb-2">' . $s . '</li>', $steps)) . '</ol></section>';
+}
+
 /** File picker in the portal's drop-zone style. */
 function portal_file_field(string $name, string $label, string $accept, string $hint, bool $required = true, ?string $id = null): string
 {
