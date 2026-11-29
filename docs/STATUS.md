@@ -90,7 +90,14 @@ Full rules: `docs/BRANCHING.md` in the SMS 2 repo. The portal follows the same r
 - Urgent live fix: `hotfix/<name>` from `main`, PR to `main`, then merge `main` back into `develop`.
 - PC and laptop auto-update from `main` (`tools/update-local.ps1`).
 
+## CI (portal)
+
+`.github/workflows/ci.yml` runs on every PR and push to `develop` and `main`: PHP 8.2 lint, secret check (no `config/local.php`, no hard-coded secrets, gitleaks), and a Docker build + smoke test (login page renders, `config/`, `src/`, `database/`, `storage/` and `.md` blocked, `webhook.php` rejects unsigned calls) against a throwaway MySQL with dummy secrets.
+
 ## Remaining tasks
+
+- [ ] Portal branch protection on GitHub (Settings → Branches) for `main` and `develop`: require a PR and the CI checks to pass.
+- [ ] Portal CD: turn on HostForge auto-deploy from `main`, or add a deploy hook as a GitHub secret and a `deploy.yml` that runs after CI passes on `main`.
 
 - [ ] Merge SMS 2 PR #15 (per-module API keys and scopes) into `develop`.
 - [ ] Merge SMS 2 PR #16 (send students from SMS 2 research pages to the portal) into `develop`.
