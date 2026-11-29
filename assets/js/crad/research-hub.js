@@ -2,6 +2,7 @@
 (function () {
     // Masonry: each card keeps its own content height. In step order, a card goes
     // under the shortest column, so cards pack with the same small gap everywhere.
+    // Landscape cards (.rh-wide) span two columns; a later card may fill a gap they leave.
     var grid = document.querySelector('[data-rh-masonry]');
     if (grid) {
         var cards = Array.prototype.slice.call(grid.children).filter(function (el) { return el.classList.contains('rh-card'); });
@@ -11,17 +12,45 @@
             cards.forEach(function (c) { c.style.gridColumn = ''; c.style.gridRow = ''; });
             if (cols < 2) return; // one column: plain stack in step order
             var gap = parseFloat(getComputedStyle(grid).columnGap) || 12;
+            cards.forEach(function (c) { if (c.classList.contains('rh-wide')) c.style.gridColumn = 'span ' + Math.min(2, cols); });
             var heights = cards.map(function (c) { return c.getBoundingClientRect().height; });
             grid.classList.add('rh-masonry');
             var tops = [];
+            var holes = []; // free space left above a landscape card: {col, top, rows}
             for (var k = 0; k < cols; k++) tops.push(1);
             cards.forEach(function (c, n) {
-                var col = 0;
-                for (var j = 1; j < cols; j++) if (tops[j] < tops[col]) col = j;
+                var span = c.classList.contains('rh-wide') ? Math.min(2, cols) : 1;
                 var rows = Math.ceil(heights[n] + gap);
-                c.style.gridColumn = String(col + 1);
-                c.style.gridRow = tops[col] + ' / span ' + rows;
-                tops[col] += rows;
+                var col = 0, start = 0;
+                if (span === 1) {
+                    // Shortest column, unless the card fits in a gap left higher up.
+                    for (var j = 1; j < cols; j++) if (tops[j] < tops[col]) col = j;
+                    start = tops[col];
+                    for (var h = 0; h < holes.length; h++) {
+                        if (holes[h].rows >= rows && holes[h].top < start) {
+                            col = holes[h].col; start = holes[h].top;
+                            holes[h].top += rows; holes[h].rows -= rows;
+                            c.style.gridColumn = String(col + 1);
+                            c.style.gridRow = start + ' / span ' + rows;
+                            return;
+                        }
+                    }
+                } else {
+                    // A landscape card spans two columns: pick the pair that wastes the least space.
+                    var score = Infinity;
+                    for (var p = 0; p + span <= cols; p++) {
+                        var seg = tops.slice(p, p + span);
+                        var top = Math.max.apply(null, seg);
+                        var waste = seg.reduce(function (a, t) { return a + (top - t); }, 0);
+                        if (top + waste < score) { score = top + waste; col = p; start = top; }
+                    }
+                    for (var w = col; w < col + span; w++) {
+                        if (start - tops[w] > gap * 3) holes.push({ col: w, top: tops[w], rows: start - tops[w] });
+                    }
+                }
+                c.style.gridColumn = (col + 1) + ' / span ' + span;
+                c.style.gridRow = start + ' / span ' + rows;
+                for (var q = col; q < col + span; q++) tops[q] = start + rows;
             });
         };
         var timer = null;

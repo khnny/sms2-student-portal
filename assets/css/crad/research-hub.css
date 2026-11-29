@@ -226,3 +226,10 @@ body.rh-modal-open { overflow: hidden; }
     .rh-legend { gap: .55rem .8rem; }
     .rh-legend h2 { flex-basis: 100%; }
 }
+/* Landscape cards (.rh-wide, from smsHubIsWide()): span two columns on wide screens,
+   with their details laid out side by side. On a phone every card is one column. */
+@media (min-width: 641px) {
+    .rh-wide .rh-facts { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+    .rh-wide .rh-checks { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: .15rem 1rem; }
+    .rh-wide .rh-chips { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
+}

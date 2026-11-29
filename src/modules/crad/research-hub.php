@@ -281,6 +281,30 @@ function smsHubFacts(array $step, int $max = 3): array
 }
 
 /**
+ * Landscape (wide) card: a step with a lot to show spans two columns of the
+ * workspace grid, so its details sit side by side instead of making one very
+ * tall narrow card. Every card still keeps its own content height.
+ */
+function smsHubIsWide(array $step, array $summary): bool
+{
+    if (smsHubState($step['state']) === 'locked') {
+        return false;
+    }
+    $highlight = smsHubHighlight($step);
+    $text = strip_tags($highlight) . ' ' . ($highlight === '' ? (string) $step['summary'] : '');
+    foreach (smsHubFacts($step, $highlight !== '' ? 3 : 4) as [$label, $value]) {
+        $text .= ' ' . $label . ' ' . $value;
+    }
+    if (!empty($step['remarks'][0]['text'])) {
+        $text .= ' ' . mb_strimwidth((string) $step['remarks'][0]['text'], 0, 420) . ' ' . $step['remarks'][0]['from'];
+    }
+    if ($step['key'] === 'title') {
+        $text .= ' ' . ($summary['research_title'] ?? '');
+    }
+    return mb_strlen(trim((string) preg_replace('/\s+/', ' ', $text))) > 190;
+}
+
+/**
  * @param callable|null $actionHref When given, fn(array $step): ?string returns a URL and
  *        step actions open that URL in a new tab instead of a pop-up (used by the
  *        separate Student Portal, which cannot show SMS 2 pages inside a pop-up).
@@ -400,7 +424,7 @@ function smsRenderResearchHub(array $st, string $baseUrl, ?callable $actionHref 
         $facts = $hs === 'locked' ? [] : smsHubFacts($step, $highlight !== '' ? 3 : 4);
         $remark = $step['remarks'][0] ?? null;
         ?>
-        <article class="rh-card rh-<?= $hs ?><?= $isNext ? ' rh-is-next' : '' ?>" id="rh-step-<?= smsRsEsc($step['key']) ?>">
+        <article class="rh-card rh-<?= $hs ?><?= smsHubIsWide($step, $s) ? ' rh-wide' : '' ?><?= $isNext ? ' rh-is-next' : '' ?>" id="rh-step-<?= smsRsEsc($step['key']) ?>">
             <header class="rh-card-head">
                 <span class="rh-step-ic"><i class="<?= smsRsEsc(smsHubIconClass($hs === 'locked' ? 'lock' : smsHubStepIcon($step))) ?>" aria-hidden="true"></i></span>
                 <h3><small>Step <?= (int) $step['no'] ?></small><?= smsRsEsc(smsHubTitle($step)) ?></h3>
