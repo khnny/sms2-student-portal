@@ -57,7 +57,7 @@ portal_header('Dashboard', 'dashboard', $user);
             <div class="sp-kpis">
                 <a class="sp-kpi" href="crad/index.php"><span class="sp-ic green"><i class="fa-solid fa-check-double"></i></span><span><small>Steps done</small><b><?= e((string) ($summary['steps_done'] ?? 0)) ?> of <?= e((string) ($summary['steps_total'] ?? 9)) ?></b></span></a>
                 <a class="sp-kpi" href="crad/defenses.php"><span class="sp-ic violet"><i class="fa-solid fa-person-chalkboard"></i></span><span><small>Next defense</small><b><?= e($upcoming ? portal_date($upcoming['starts_at'], 'M j, g:i A') : 'Not scheduled') ?></b></span></a>
-                <a class="sp-kpi" href="crad/clearance.php"><span class="sp-ic rose"><i class="fa-solid fa-receipt"></i></span><span><small>College payment</small><b><?= e($latestPayment['status'] ?? 'Not uploaded') ?></b></span></a>
+                <a class="sp-kpi" href="crad/clearance.php"><span class="sp-ic rose"><i class="fa-solid fa-receipt"></i></span><span><small>College payment</small><b><?= e(ucfirst(str_replace('_', ' ', (string) ($latestPayment['status'] ?? 'Not uploaded')))) ?></b></span></a>
                 <a class="sp-kpi" href="crad/index.php"><span class="sp-ic amber"><i class="fa-solid fa-user-tie"></i></span><span><small>Adviser</small><b><?= e($adviser ?: 'For assignment') ?></b></span></a>
             </div>
         </div>
@@ -74,25 +74,42 @@ portal_header('Dashboard', 'dashboard', $user);
     </div>
 </section>
 
-<div class="row g-3 mb-3">
-    <div class="col-lg-7">
-        <section class="portal-card h-100">
+<div class="row g-3">
+    <div class="col-xl-7">
+        <section class="portal-card mb-3">
             <div class="sp-section-h"><h2>Quick actions</h2><span class="small text-muted">Done here in the portal</span></div>
             <div class="portal-actions">
                 <?php foreach (portal_sms2_actions() as $key => $action): ?>
-                    <a class="portal-action" href="crad/step.php?do=<?= e($key) ?>"><span class="sp-ic <?= e($colors[$key] ?? 'blue') ?>"><i class="fa-solid <?= e($action['icon']) ?>"></i></span><span><?= e($action['label']) ?></span></a>
+                    <a class="portal-action" href="crad/step.php?do=<?= e($key) ?>"><span class="sp-ic sm <?= e($colors[$key] ?? 'blue') ?>"><i class="fa-solid <?= e($action['icon']) ?>"></i></span><span><?= e($action['label']) ?></span></a>
                 <?php endforeach; ?>
             </div>
         </section>
+        <section class="portal-card">
+            <div class="sp-section-h"><h2>Announcements</h2><span class="d-flex align-items-center gap-2"><span class="sp-live">Live</span><a href="index.php" class="sp-link-more">See all</a></span></div>
+            <?php if ($announcements): ?>
+                <?php foreach ($announcements as $a): $ts = strtotime((string) $a['posted_at']) ?: null; ?>
+                    <article class="sp-ann">
+                        <div class="sp-ann-date" aria-hidden="true"><b><?= e($ts ? date('j', $ts) : '•') ?></b><small><?= e($ts ? date('M', $ts) : '') ?></small></div>
+                        <div class="min-w-0">
+                            <h3><?= e($a['title']) ?></h3>
+                            <div class="sp-ann-meta"><span class="sp-chip"><?= e($a['category']) ?></span> · <?= e($a['posted_at']) ?></div>
+                        </div>
+                    </article>
+                <?php endforeach; ?>
+            <?php else: ?>
+                <?= portal_empty('No announcements right now.') ?>
+            <?php endif; ?>
+        </section>
     </div>
-    <div class="col-lg-5">
+    <div class="col-xl-5">
         <section class="portal-card mb-3">
-            <div class="sp-section-h"><h2>Clearance and payment</h2><a href="crad/clearance.php" class="small">View details</a></div>
-            <div class="sp-status"><span class="sp-ic green"><i class="fa-solid fa-clipboard-check"></i></span><span>Research clearance</span><?= portal_status_badge($latestClearance['status'] ?? 'Not started') ?></div>
-            <div class="sp-status"><span class="sp-ic rose"><i class="fa-solid fa-receipt"></i></span><span>College payment</span><?= portal_status_badge($latestPayment['status'] ?? 'Not uploaded') ?></div>
+            <div class="sp-section-h"><h2>Clearance and payment</h2><a href="crad/clearance.php" class="sp-link-more">View details</a></div>
+            <div class="sp-status"><span class="sp-ic sm green"><i class="fa-solid fa-clipboard-check"></i></span><span>Research clearance</span><?= portal_status_badge($latestClearance['status'] ?? 'Not started') ?></div>
+            <div class="sp-status"><span class="sp-ic sm rose"><i class="fa-solid fa-receipt"></i></span><span>College payment</span><?= portal_status_badge($latestPayment['status'] ?? 'Not uploaded') ?></div>
+            <div class="sp-status"><span class="sp-ic sm violet"><i class="fa-solid fa-person-chalkboard"></i></span><span>Next defense</span><?= $upcoming ? '<span class="badge text-bg-primary">' . e(portal_date($upcoming['starts_at'], 'M j, g:i A')) . '</span>' : portal_status_badge('Not scheduled') ?></div>
         </section>
         <section class="portal-card">
-            <div class="sp-section-h"><h2>Latest updates</h2><a href="notifications.php" class="small">All</a></div>
+            <div class="sp-section-h"><h2>Latest updates</h2><a href="notifications.php" class="sp-link-more">All</a></div>
             <?php if ($notifications): ?>
                 <ul class="list-unstyled mb-0 portal-feed">
                     <?php foreach ($notifications as $n): ?>
@@ -105,18 +122,4 @@ portal_header('Dashboard', 'dashboard', $user);
         </section>
     </div>
 </div>
-
-<section class="portal-card">
-    <div class="sp-section-h"><h2>Announcements</h2><span><span class="sp-live me-2">Live</span><a href="index.php" class="small">See all</a></span></div>
-    <?php if ($announcements): ?>
-        <?php foreach ($announcements as $a): ?>
-            <article class="border-top pt-2 mt-2">
-                <div class="fw-semibold" style="color:var(--ink)"><?= e($a['title']) ?></div>
-                <div class="small text-muted"><?= e($a['category']) ?> · <?= e($a['posted_at']) ?></div>
-            </article>
-        <?php endforeach; ?>
-    <?php else: ?>
-        <?= portal_empty('No announcements right now.') ?>
-    <?php endif; ?>
-</section>
 <?php portal_footer();

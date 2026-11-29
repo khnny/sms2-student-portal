@@ -5,7 +5,7 @@ require_once __DIR__ . '/../src/core/bootstrap.php';
 require_once __DIR__ . '/../src/core/layout.php';
 $user = portal_require_login();
 $defenses = portal_api('me/defenses') ?? [];
-portal_header('Defense schedule', 'crad/defenses.php', $user);
+portal_header('Defense schedule', 'crad/defenses.php', $user, 'Your defense dates, venue and panel, from CRAD.');
 ?>
 <?php if (!$defenses): ?>
     <section class="portal-card"><?= portal_empty('No defense has been scheduled for your group yet.') ?>
@@ -13,23 +13,23 @@ portal_header('Defense schedule', 'crad/defenses.php', $user);
 <?php endif; ?>
 <?php foreach ($defenses as $d): ?>
     <section class="portal-card mb-3">
-        <div class="d-flex justify-content-between align-items-start">
-            <div>
-                <h2 class="h5 mb-1"><?= e($d['type']) ?></h2>
-                <p class="text-muted mb-2"><?= e($d['research_title']) ?></p>
-            </div>
+        <div class="sp-card-head">
+            <span class="sp-ic violet"><i class="fa-solid fa-person-chalkboard"></i></span>
+            <div><h2><?= e($d['type']) ?></h2><p><?= e($d['research_title']) ?></p></div>
             <?= portal_status_badge($d['status']) ?>
         </div>
-        <div class="row small">
-            <div class="col-md-4 mb-2"><i class="fa-regular fa-calendar me-2"></i><?= e(portal_date($d['starts_at'], 'D, M j, Y')) ?></div>
-            <div class="col-md-4 mb-2"><i class="fa-regular fa-clock me-2"></i><?= e(portal_date($d['starts_at'], 'g:i A')) ?> – <?= e(portal_date($d['ends_at'], 'g:i A')) ?></div>
-            <div class="col-md-4 mb-2"><i class="fa-solid fa-location-dot me-2"></i><?= e($d['venue'] ?: 'To be announced') ?></div>
+        <div class="sp-meta mb-3">
+            <span><i class="fa-regular fa-calendar"></i><?= e(portal_date($d['starts_at'], 'D, M j, Y')) ?></span>
+            <span><i class="fa-regular fa-clock"></i><?= e(portal_date($d['starts_at'], 'g:i A')) ?> – <?= e(portal_date($d['ends_at'], 'g:i A')) ?></span>
+            <span><i class="fa-solid fa-location-dot"></i><?= e($d['venue'] ?: 'To be announced') ?></span>
         </div>
-        <h3 class="h6 mt-2">Panel</h3>
+        <div class="small text-muted fw-semibold text-uppercase mb-2" style="letter-spacing:.06em">Panel</div>
         <?php if ($d['panel']): ?>
-            <ul class="list-unstyled small mb-0">
-                <?php foreach ($d['panel'] as $p): ?>
-                    <li><i class="fa-regular fa-user me-2"></i><?= e($p['name']) ?><?= $p['name'] === $d['panel_chair'] ? ' <span class="badge text-bg-light">Chair</span>' : '' ?></li>
+            <ul class="sp-people">
+                <?php foreach ($d['panel'] as $p):
+                    $ini = '';
+                    foreach (array_slice(array_values(array_filter(preg_split('/\s+/', preg_replace('/^(Dr|Engr|Mr|Ms|Mrs|Prof)\.?\s+/i', '', (string) $p['name'])) ?: [])), 0, 2) as $part) { $ini .= strtoupper(substr($part, 0, 1)); } ?>
+                    <li><span class="sp-avatar"><?= e($ini ?: '?') ?></span><?= e($p['name']) ?><?= $p['name'] === $d['panel_chair'] ? ' <span class="badge text-bg-primary">Chair</span>' : '' ?></li>
                 <?php endforeach; ?>
             </ul>
         <?php else: ?>

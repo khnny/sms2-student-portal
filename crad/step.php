@@ -84,10 +84,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($endpoints[$do])) {
         case 'panel':
             $form['action'] = in_array($_POST['action'] ?? '', ['save_details', 'upload_document', 'submit'], true) ? (string) $_POST['action'] : '';
             if ($form['action'] === 'save_details') {
-                $form += ['research_title' => $in('research_title', 255), 'adviser_name' => $in('adviser_name', 160), 'members_text' => $in('members_text', 2000)];
+                $form += ['research_title' => $in('research_title', 255), 'adviser_name' => $in('adviser_name', 160), 'members_text' => $in('members_text', 2000), 'defense_type' => $in('defense_type', 40)];
             } elseif ($form['action'] === 'upload_document') {
                 $form['doc_type'] = $in('doc_type', 40);
-                $file = ['document', portal_upload_from_request('document', 20, ['pdf', 'png', 'jpg', 'jpeg'])];
+                $file = ['document', portal_upload_from_request('document', 10, ['pdf', 'png', 'jpg', 'jpeg'])];
             }
             break;
         case 'payment':
@@ -135,11 +135,9 @@ $state = (string) ($step['state'] ?? 'current');
 $tone = ['done' => 'green', 'attention' => 'rose', 'locked' => 'slate', 'waiting' => 'blue', 'current' => 'blue'][$state] ?? 'blue';
 $inPortal = empty($action['path']);
 
-portal_header($action['label'], $self, $user);
+$lead = $step ? 'Step ' . $step['no'] . ' of the CRAD process' . (!empty($step['summary']) ? ' · ' . $step['summary'] : '') : 'CRAD research step';
+portal_header($action['label'], $self, $user, $lead);
 ?>
-<p class="text-muted mb-4">
-    <?php if ($step): ?>Step <?= e((string) $step['no']) ?> of the CRAD process<?= !empty($step['summary']) ? ' · ' . e($step['summary']) : '' ?><?php else: ?>CRAD research step<?php endif; ?>
-</p>
 <div class="row g-3">
     <div class="col-lg-7">
         <?php if ($inPortal && is_file(__DIR__ . '/../src/modules/crad/steps/' . $do . '.php')): ?>
@@ -171,6 +169,9 @@ portal_header($action['label'], $self, $user);
         <?php endif; ?>
     </div>
     <div class="col-lg-5">
+        <?php if ($do === 'chapters' && is_array($chapters)): ?>
+            <?= portal_file_size_guide((int) ($chapters['max_mb'] ?? 10)) ?>
+        <?php endif; ?>
         <?php if ($step && !empty($step['list']['rows'])): ?>
             <section class="portal-card mb-3">
                 <div class="sp-section-h"><h2>Records</h2></div>
@@ -201,7 +202,19 @@ document.querySelectorAll('[data-sp-upload]').forEach(function (form) {
     input.addEventListener('change', function () {
         var f = input.files[0];
         if (name) { name.textContent = f ? f.name : 'No file selected'; }
-        input.setCustomValidity(f && f.size > max ? 'This file is too big.' : '');
+        var tooBig = f && f.size > max;
+        var msg = tooBig ? 'This file is ' + (f.size / 1048576).toFixed(1) + ' MB. The limit is ' + (max / 1048576) + ' MB.' + (document.querySelector('[data-sp-size-guide]') ? ' See "File too big?" on this page to make it smaller.' : '') : '';
+        input.setCustomValidity(msg);
+        var warn = form.querySelector('[data-sp-too-big]');
+        if (!warn) {
+            warn = document.createElement('div');
+            warn.className = 'small text-danger fw-semibold mt-2';
+            warn.setAttribute('data-sp-too-big', '');
+            warn.setAttribute('role', 'alert');
+            input.insertAdjacentElement('afterend', warn);
+        }
+        warn.textContent = msg;
+        warn.hidden = !tooBig;
     });
     form.addEventListener('submit', function () {
         var btn = form.querySelector('button[type=submit]');
