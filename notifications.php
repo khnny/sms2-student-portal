@@ -1,5 +1,5 @@
 <?php
-/** Notifications: live CRAD updates received by webhook, plus the SMS 2 notification list. */
+/** Notifications: live updates received by webhook (from every enabled module), plus the SMS 2 notification list. */
 declare(strict_types=1);
 require_once __DIR__ . '/src/core/bootstrap.php';
 require_once __DIR__ . '/src/core/layout.php';
@@ -12,14 +12,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && portal_csrf_ok()) {
 }
 $local = portal_local_notifications($user, 50);
 $sms2 = portal_api('me/notifications') ?? [];
-portal_header('Notifications', 'notifications', $user, 'Live CRAD updates and messages from SMS 2.');
+portal_header('Notifications', 'notifications', $user, 'Live updates on your records and messages from the college.');
 ?>
 <div class="row g-3">
     <div class="col-xl-7">
         <section class="portal-card">
             <div class="sp-card-head">
                 <span class="sp-ic blue"><i class="fa-solid fa-bolt"></i></span>
-                <div><h2>Research updates</h2><p>Sent by CRAD the moment something changes</p></div>
+                <div><h2>Live updates</h2><p>Sent the moment an office updates your records</p></div>
                 <?php if ($local): ?>
                     <form method="post" class="m-0"><?= portal_csrf_field() ?><button class="btn btn-sm btn-outline-secondary"><i class="fa-solid fa-check-double me-1"></i>Mark all read</button></form>
                 <?php endif; ?>
@@ -34,7 +34,7 @@ portal_header('Notifications', 'notifications', $user, 'Live CRAD updates and me
                     <?php endforeach; ?>
                 </ul>
             <?php else: ?>
-                <?= portal_empty('No research updates yet. They arrive here when CRAD updates your title, schedule, submissions or clearance.') ?>
+                <?= portal_empty('No updates yet. They arrive here when an office updates your records, such as your research, defense schedule or clearance.') ?>
             <?php endif; ?>
         </section>
     </div>
@@ -42,7 +42,7 @@ portal_header('Notifications', 'notifications', $user, 'Live CRAD updates and me
         <section class="portal-card">
             <div class="sp-card-head">
                 <span class="sp-ic slate"><i class="fa-regular fa-bell"></i></span>
-                <div><h2>From SMS 2</h2><p>Your SMS 2 notification list</p></div>
+                <div><h2>Messages</h2><p>Your notification list from the college</p></div>
             </div>
             <?php if ($sms2): ?>
                 <ul class="list-unstyled mb-0 portal-feed">
