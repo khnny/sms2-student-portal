@@ -161,21 +161,24 @@ $pageTitle = $mfa ? 'Verify sign-in' : 'Sign in';
     <link rel="stylesheet" href="assets/vendor/bootstrap/bootstrap.min.css">
     <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="assets/vendor/fonts/inter.css">
-    <link rel="stylesheet" href="assets/css/portal.css?v=4">
+    <link rel="stylesheet" href="assets/css/portal.css?v=5">
 </head>
 <body class="portal-login">
 <main class="login-stage">
 <section class="login-card" aria-label="Student Portal sign-in">
-    <img src="assets/img/bcp-crest.png" alt="Bestlink College of the Philippines" class="login-crest" width="82" height="82">
-    <h1><?= $mfa ? 'Verify sign-in' : 'Sign in' ?></h1>
-    <p class="login-sub">Student Portal · Bestlink College of the Philippines</p>
+    <div class="login-brand">
+        <img src="assets/img/bcp-crest.png" alt="Bestlink College of the Philippines" class="login-crest" width="82" height="82">
+    </div>
+    <div class="login-heading">
+        <h1><?= $mfa ? 'Verify sign-in' : 'Sign in' ?></h1>
+    </div>
 
     <?php if ($flash): ?>
         <div class="alert alert-<?= e($flash['type']) ?> small" role="alert"><?= e($flash['message']) ?></div>
     <?php endif; ?>
     <?php if ($showChangePassword): ?>
         <a class="btn btn-outline-primary w-100 mb-3" href="<?= e(PORTAL_SMS2_URL . '/login/login.php') ?>">
-            <i class="fa-solid fa-key me-2"></i>Set a new password on SMS 2
+            <i class="fa-solid fa-key me-2"></i>Set a new password
         </a>
     <?php endif; ?>
 
@@ -194,12 +197,12 @@ $pageTitle = $mfa ? 'Verify sign-in' : 'Sign in';
                     </div>
                 </div>
             </div>
-            <label class="form-label" for="code">Verification code <span class="login-req">*</span></label>
-            <input class="form-control login-code mb-3" id="code" name="code" type="text" inputmode="numeric"
-                   autocomplete="one-time-code" pattern="[0-9 ]*" maxlength="7" placeholder="123456" required autofocus>
-            <button class="btn btn-primary w-100" type="submit">
-                <i class="fa-solid fa-check me-2"></i>Verify and sign in
-            </button>
+            <div class="mb-3">
+                <label class="form-label" for="code">Verification code <span class="login-req">*</span></label>
+                <input class="form-control login-code" id="code" name="code" type="text" inputmode="numeric"
+                       autocomplete="one-time-code" pattern="[0-9 ]*" maxlength="7" placeholder="123456" required autofocus>
+            </div>
+            <button class="btn btn-primary w-100" type="submit">Verify and sign in</button>
         </form>
         <div class="d-flex justify-content-between align-items-center mt-3 small">
             <form method="POST" class="m-0">
@@ -224,42 +227,30 @@ $pageTitle = $mfa ? 'Verify sign-in' : 'Sign in';
             <input type="hidden" name="action" value="password">
             <div class="mb-3">
                 <label class="form-label" for="username">Email or student number <span class="login-req">*</span></label>
-                <div class="login-field">
-                    <i class="fa-regular fa-user" aria-hidden="true"></i>
-                    <input class="form-control" id="username" name="username" type="text" autocomplete="username"
-                           value="<?= e($lastUsername) ?>" placeholder="e.g. s23xxxxxxx" required <?= $lastUsername === '' ? 'autofocus' : '' ?>>
-                </div>
+                <input class="form-control" id="username" name="username" type="text" autocomplete="username"
+                       value="<?= e($lastUsername) ?>" placeholder="Email or student number" required <?= $lastUsername === '' ? 'autofocus' : '' ?>>
             </div>
             <div class="mb-4">
-                <div class="d-flex justify-content-between align-items-baseline">
-                    <label class="form-label" for="password">Password <span class="login-req">*</span></label>
-                    <a class="small" href="<?= e($forgotUrl) ?>">Forgot password?</a>
-                </div>
-                <div class="login-field login-pw">
-                    <i class="fa-solid fa-lock" aria-hidden="true"></i>
+                <label class="form-label" for="password">Password <span class="login-req">*</span></label>
+                <div class="login-pw">
                     <input class="form-control" id="password" name="password" type="password" autocomplete="current-password"
-                           placeholder="Your SMS 2 password" required <?= $lastUsername !== '' ? 'autofocus' : '' ?>>
+                           placeholder="Enter your password" required <?= $lastUsername !== '' ? 'autofocus' : '' ?>>
                     <button class="login-eye" type="button" id="togglePassword" aria-label="Show password">
                         <i class="fa-regular fa-eye"></i>
                     </button>
                 </div>
             </div>
-            <button class="btn btn-primary w-100" type="submit">
-                <i class="fa-solid fa-right-to-bracket me-2"></i>Sign in
-            </button>
+            <button class="btn btn-primary w-100" type="submit">Sign In</button>
         </form>
-        <p class="login-hint">Use the same account and password as SMS 2.</p>
+        <div class="login-links">
+            <a href="<?= e($forgotUrl) ?>">Forgot password?</a>
+        </div>
     <?php endif; ?>
 </section>
-<aside class="login-side" aria-label="About the Student Portal">
-    <div class="login-side-k">BCP Student Portal</div>
-    <h2>Student Management System</h2>
-    <p>Your research, defenses, clearance and announcements in one place.</p>
-    <ul>
-        <li><i class="fa-solid fa-flask"></i>Track every CRAD research step</li>
-        <li><i class="fa-solid fa-calendar-check"></i>See your defense schedule and panel</li>
-        <li><i class="fa-solid fa-clipboard-check"></i>Upload payment and get cleared</li>
-    </ul>
+<aside class="login-side" aria-label="Student Management System">
+    <div class="login-admit">
+        <h2>Student Management System</h2>
+    </div>
 </aside>
 </main>
 <footer class="login-footer">&copy; <?= e(date('Y')) ?> Bestlink College of the Philippines. All rights reserved.</footer>

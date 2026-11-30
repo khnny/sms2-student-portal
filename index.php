@@ -5,7 +5,7 @@ require_once __DIR__ . '/src/core/bootstrap.php';
 require_once __DIR__ . '/src/core/layout.php';
 $user = portal_require_login();
 $items = portal_api('announcements') ?? [];
-portal_header('Announcement Bulletin', 'index', $user, 'News and deadlines from CRAD and the college.');
+portal_header('Announcement Bulletin', 'index', $user, 'News and deadlines from the college.');
 ?>
 <?php if (!$items): ?><section class="portal-card"><?= portal_empty('No announcements right now.') ?></section><?php endif; ?>
 <div class="sp-bulletin">
