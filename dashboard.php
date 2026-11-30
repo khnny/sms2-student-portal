@@ -117,7 +117,7 @@ portal_header('Dashboard', 'dashboard', $user);
                     <?php endforeach; ?>
                 </ul>
             <?php else: ?>
-                <?= portal_empty('No updates yet. CRAD updates appear here as they happen.') ?>
+                <?= portal_empty('No updates yet. Updates from the college appear here as they happen.') ?>
             <?php endif; ?>
         </section>
     </div>
