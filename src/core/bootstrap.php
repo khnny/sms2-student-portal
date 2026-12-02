@@ -313,6 +313,37 @@ function portal_api(string $path, string $method = 'GET', ?array $form = null)
     return $res['body']['data'];
 }
 
+/**
+ * Raw (non-JSON) GET from the SMS 2 API as the signed-in student, e.g. an announcement image.
+ * Never redirects: returns null when signed out, SMS 2 is down, or the answer is not a 200 within $maxBytes.
+ *
+ * @return array{body: string, type: string}|null
+ */
+function portal_api_raw(string $path, int $maxBytes): ?array
+{
+    $token = portal_logged_in() ? portal_access_token() : null;
+    if ($token === null) {
+        return null;
+    }
+    $ch = curl_init(PORTAL_API_URL . '/' . ltrim($path, '/'));
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_HTTPHEADER => ['Accept: image/png, image/jpeg, image/webp', 'Authorization: Bearer ' . $token],
+        CURLOPT_CONNECTTIMEOUT => 5,
+        CURLOPT_TIMEOUT => 20,
+        CURLOPT_FOLLOWLOCATION => false,
+        CURLOPT_MAXFILESIZE => $maxBytes,
+    ]);
+    $raw = curl_exec($ch);
+    $status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+    $type = strtolower(trim(explode(';', (string) curl_getinfo($ch, CURLINFO_CONTENT_TYPE))[0]));
+    curl_close($ch);
+    if ($status !== 200 || !is_string($raw) || $raw === '' || strlen($raw) > $maxBytes) {
+        return null;
+    }
+    return ['body' => $raw, 'type' => $type];
+}
+
 /* -------------------------------------------------------- last known status */
 
 /**

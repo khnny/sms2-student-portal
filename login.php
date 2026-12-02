@@ -161,7 +161,7 @@ $pageTitle = $mfa ? 'Verify sign-in' : 'Sign in';
     <link rel="stylesheet" href="assets/vendor/bootstrap/bootstrap.min.css">
     <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="assets/vendor/fonts/inter.css">
-    <link rel="stylesheet" href="assets/css/portal.css?v=5">
+    <link rel="stylesheet" href="assets/css/portal.css?v=6">
 </head>
 <body class="portal-login">
 <main class="login-stage">
