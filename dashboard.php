@@ -1,15 +1,17 @@
 <?php
-/** Dashboard: research banner, next step, clearance, quick actions, updates and announcements. */
+/** Dashboard: home summary (profile, adviser and section, announcements), then research banner, next step, clearance, quick actions and updates. */
 declare(strict_types=1);
 require_once __DIR__ . '/src/core/bootstrap.php';
 require_once __DIR__ . '/src/core/layout.php';
+require_once __DIR__ . '/src/core/home-summary.php';
 $user = portal_require_login();
 
+$me = portal_api('me');
 $research = portal_api('me/research') ?? [];
 $statement = portal_api('me/research/statement');
 $defenses = portal_api('me/defenses') ?? [];
 $clearance = portal_api('me/clearance') ?? ['clearances' => [], 'payments' => []];
-$announcements = array_slice(portal_api('announcements') ?? [], 0, 3);
+$announcements = array_slice(portal_api('announcements') ?? [], 0, 4);
 $notifications = array_slice(portal_local_notifications($user, 5), 0, 4);
 
 $upcoming = null;
@@ -41,6 +43,7 @@ $colors = ['proposal' => 'green', 'group' => 'teal', 'chapters' => 'blue', 'prog
 
 portal_header('Dashboard', 'dashboard', $user);
 ?>
+<?= portal_home_summary($user, is_array($me) ? $me : null, $research, $announcements, $student + ['adviser' => $adviser]) ?>
 <section class="sp-hero">
     <img class="sp-wm" src="assets/img/bcp-crest.png" alt="">
     <div class="d-flex gap-4 align-items-start">
@@ -76,29 +79,13 @@ portal_header('Dashboard', 'dashboard', $user);
 
 <div class="row g-3">
     <div class="col-xl-7">
-        <section class="portal-card mb-3">
+        <section class="portal-card">
             <div class="sp-section-h"><h2>Quick actions</h2><span class="small text-muted">Done here in the portal</span></div>
             <div class="portal-actions">
                 <?php foreach (portal_sms2_actions() as $key => $action): ?>
                     <a class="portal-action" href="crad/step.php?do=<?= e($key) ?>"><span class="sp-ic sm <?= e($colors[$key] ?? 'blue') ?>"><i class="fa-solid <?= e($action['icon']) ?>"></i></span><span><?= e($action['label']) ?></span></a>
                 <?php endforeach; ?>
             </div>
-        </section>
-        <section class="portal-card">
-            <div class="sp-section-h"><h2>Announcements</h2><span class="d-flex align-items-center gap-2"><span class="sp-live">Live</span><a href="index.php" class="sp-link-more">See all</a></span></div>
-            <?php if ($announcements): ?>
-                <?php foreach ($announcements as $a): $ts = strtotime((string) $a['posted_at']) ?: null; ?>
-                    <article class="sp-ann">
-                        <div class="sp-ann-date" aria-hidden="true"><b><?= e($ts ? date('j', $ts) : '•') ?></b><small><?= e($ts ? date('M', $ts) : '') ?></small></div>
-                        <div class="min-w-0">
-                            <h3><?= e($a['title']) ?></h3>
-                            <div class="sp-ann-meta"><span class="sp-chip"><?= e($a['category']) ?></span> · <?= e($a['posted_at']) ?></div>
-                        </div>
-                    </article>
-                <?php endforeach; ?>
-            <?php else: ?>
-                <?= portal_empty('No announcements right now.') ?>
-            <?php endif; ?>
         </section>
     </div>
     <div class="col-xl-5">

@@ -3,14 +3,16 @@
 declare(strict_types=1);
 require_once __DIR__ . '/src/core/bootstrap.php';
 require_once __DIR__ . '/src/core/layout.php';
+require_once __DIR__ . '/src/core/home-summary.php';
 $user = portal_require_login();
 $items = portal_api('announcements') ?? [];
 portal_header('Announcement Bulletin', 'index', $user, 'News and deadlines from the college.');
 ?>
 <?php if (!$items): ?><section class="portal-card"><?= portal_empty('No announcements right now.') ?></section><?php endif; ?>
 <div class="sp-bulletin">
-<?php foreach ($items as $a): $ts = strtotime((string) $a['posted_at']) ?: null; ?>
-    <article class="portal-card">
+<?php foreach ($items as $a): $ts = strtotime((string) $a['posted_at']) ?: null; $img = portal_announcement_image_url($a); ?>
+    <article class="portal-card" id="ann-<?= e((string) (int) $a['id']) ?>">
+        <?php if ($img !== null): ?><img class="sp-bulletin-banner" src="<?= e($img) ?>" alt="<?= e($a['title']) ?>" loading="lazy"><?php endif; ?>
         <div class="sp-ann p-0 border-0">
             <div class="sp-ann-date" aria-hidden="true"><b><?= e($ts ? date('j', $ts) : '•') ?></b><small><?= e($ts ? date('M', $ts) : '') ?></small></div>
             <div class="min-w-0 flex-grow-1">
