@@ -16,6 +16,7 @@ if (portal_logged_in()) {
 }
 
 const PORTAL_MFA_TTL = 600;
+const PORTAL_LOGIN_CODE_TTL = 300; // used when SMS 2 does not say how long the code works
 
 /** @return array{token: string, at: int, username: string, method: string, methods?: list<string>, sent_to?: string}|null */
 function portal_login_mfa(): ?array
@@ -76,6 +77,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_SESSION['login_mfa'] = [
                 'token' => (string) $res['body']['mfa_token'], 'at' => time(), 'username' => $username,
                 'method' => $methods[0], 'methods' => $methods, 'sent_to' => (string) ($res['body']['sent_to'] ?? ''),
+                'code_ttl' => (int) ($res['body']['code_expires_in'] ?? PORTAL_LOGIN_CODE_TTL),
+                'code_until' => !empty($res['body']['email_sent']) ? time() + (int) ($res['body']['code_expires_in'] ?? PORTAL_LOGIN_CODE_TTL) : 0,
             ];
             if ($methods[0] === 'email' && empty($res['body']['email_sent'])) {
                 portal_flash((string) ($res['body']['email_message'] ?? '') ?: 'We could not email a code right now. Use "Send a new code" to try again.', 'warning');
@@ -112,6 +115,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($res['status'] === 200 && isset($res['body']['data'])) {
             $_SESSION['login_mfa']['method'] = 'email';
             $_SESSION['login_mfa']['sent_to'] = (string) ($res['body']['data']['sent_to'] ?? '');
+            $_SESSION['login_mfa']['code_ttl'] = (int) ($res['body']['data']['code_expires_in'] ?? PORTAL_LOGIN_CODE_TTL);
+            $_SESSION['login_mfa']['code_until'] = time() + $_SESSION['login_mfa']['code_ttl'];
             portal_flash('We emailed a 6-digit code to ' . ($_SESSION['login_mfa']['sent_to'] ?: 'your email') . '.', 'info');
         } else {
             if ($res['status'] === 429) {
@@ -163,6 +168,15 @@ $lastUsername = (string) ($_SESSION['login_username'] ?? '');
 $showChangePassword = !empty($_SESSION['login_change_password']);
 unset($_SESSION['login_change_password']);
 $forgotUrl = PORTAL_SMS2_URL . '/login/forgot-password.php';
+// How long the emailed code still works, in words.
+$codeMinutes = max(1, intdiv((int) ($mfa['code_ttl'] ?? PORTAL_LOGIN_CODE_TTL), 60));
+$codeUntil = (int) ($mfa['code_until'] ?? 0);
+$codeExpired = $codeUntil > 0 && time() >= $codeUntil;
+$codeNote = match (true) {
+    $codeExpired => 'That code has expired. Get a new one below.',
+    $codeUntil > 0 => 'Use it within ' . $codeMinutes . ' minutes, until ' . date('g:i A', $codeUntil) . '.',
+    default => 'A code works for ' . $codeMinutes . ' minutes only.',
+};
 $pageTitle = $mfa ? 'Verify sign-in' : 'Sign in';
 ?>
 <!DOCTYPE html>
@@ -175,7 +189,7 @@ $pageTitle = $mfa ? 'Verify sign-in' : 'Sign in';
     <link rel="stylesheet" href="assets/vendor/bootstrap/bootstrap.min.css">
     <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="assets/vendor/fonts/inter.css">
-    <link rel="stylesheet" href="assets/css/portal.css?v=9">
+    <link rel="stylesheet" href="assets/css/portal.css?v=10">
 </head>
 <body class="portal-login">
 <main class="login-stage">
@@ -209,6 +223,9 @@ $pageTitle = $mfa ? 'Verify sign-in' : 'Sign in';
                             ? 'Enter the 6-digit code we emailed' . (!empty($mfa['sent_to']) ? ' to ' . e($mfa['sent_to']) : '') . '.'
                             : 'Enter the 6-digit code from your Authenticator app.' ?>
                     </div>
+                    <?php if ($mfa['method'] === 'email'): ?>
+                        <div class="login-ttl<?= $codeExpired ? ' is-over' : '' ?>"><i class="fa-regular fa-clock" aria-hidden="true"></i><?= e($codeNote) ?></div>
+                    <?php endif; ?>
                 </div>
             </div>
             <div class="mb-3">

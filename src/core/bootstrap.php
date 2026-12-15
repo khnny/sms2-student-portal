@@ -319,10 +319,24 @@ function portal_access_token(): ?string
         return (string) $tokens['access'];
     }
     if ($res['status'] !== 200 || empty($res['body']['access_token'])) {
+        $GLOBALS['portal_auth_error'] = $res['body']['error'] ?? null;
         return null;
     }
     portal_store_tokens($res['body']);
     return (string) $_SESSION['tokens']['access'];
+}
+
+/** SMS 2 no longer accepts this sign-in: end the session and say why on the login page. */
+function portal_sign_in_again(?array $error): never
+{
+    portal_end_session();
+    session_start();
+    if (($error['code'] ?? '') === 'account_inactive') {
+        portal_flash((string) ($error['message'] ?? '') ?: 'Your account was deactivated. Please contact the school to have it turned on again.', 'danger');
+    } else {
+        portal_flash('Your session ended. Please sign in again.', 'warning');
+    }
+    portal_redirect(portal_url('login.php'));
 }
 
 /**
@@ -335,10 +349,7 @@ function portal_api(string $path, string $method = 'GET', ?array $form = null)
 {
     $token = portal_access_token();
     if ($token === null) {
-        portal_end_session();
-        session_start();
-        portal_flash('Your session ended. Please sign in again.', 'warning');
-        portal_redirect(portal_url('login.php'));
+        portal_sign_in_again($GLOBALS['portal_auth_error'] ?? null);
     }
     $res = portal_http($method, PORTAL_API_URL . '/' . ltrim($path, '/'), ['Authorization: Bearer ' . $token], $form);
     if ($res['status'] === 0 || $res['status'] >= 500) {
@@ -358,10 +369,7 @@ function portal_api(string $path, string $method = 'GET', ?array $form = null)
         return null;
     }
     if ($res['status'] === 401) {
-        portal_end_session();
-        session_start();
-        portal_flash('Your session ended. Please sign in again.', 'warning');
-        portal_redirect(portal_url('login.php'));
+        portal_sign_in_again($res['body']['error'] ?? null);
     }
     if ($method !== 'GET' && $res['status'] >= 400 && $res['status'] < 500 && $res['status'] !== 404 && isset($res['body']['error']['message'])) {
         // A rule in SMS 2 refused the action: the message is meant for the student.
