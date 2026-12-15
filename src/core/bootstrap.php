@@ -10,6 +10,13 @@ declare(strict_types=1);
 require_once __DIR__ . '/../../config/config.php';
 require_once __DIR__ . '/modules.php';
 
+/** Seconds without activity before a student is signed out. */
+function portal_idle_seconds(): int
+{
+    $minutes = (int) PORTAL_SESSION_IDLE_MINUTES;
+    return max(2, min(720, $minutes > 0 ? $minutes : 30)) * 60;
+}
+
 if (session_status() === PHP_SESSION_NONE && PHP_SAPI !== 'cli') {
     $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
         || strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';
@@ -17,6 +24,8 @@ if (session_status() === PHP_SESSION_NONE && PHP_SAPI !== 'cli') {
     session_set_cookie_params(['lifetime' => 0, 'path' => '/', 'secure' => $https, 'httponly' => true, 'samesite' => 'Lax']);
     ini_set('session.use_strict_mode', '1');
     ini_set('session.use_only_cookies', '1');
+    // PHP may clear session files after 24 minutes by default: keep them longer than the idle limit.
+    ini_set('session.gc_maxlifetime', (string) (portal_idle_seconds() + 3600));
     session_start();
 }
 
@@ -184,6 +193,7 @@ function portal_store_tokens(array $tokens): void
 function portal_complete_login(array $tokens): void
 {
     session_regenerate_id(true);
+    $_SESSION['last_activity'] = time();
     portal_store_tokens($tokens);
     $user = $_SESSION['user'];
     try {
@@ -211,9 +221,19 @@ function portal_client_ip(): string
     return filter_var($remote, FILTER_VALIDATE_IP) ? $remote : '';
 }
 
+/** Signed in and active within the idle limit. Every call counts as activity. */
 function portal_logged_in(): bool
 {
-    return !empty($_SESSION['tokens']['access']) && !empty($_SESSION['user']['id']);
+    if (empty($_SESSION['tokens']['access']) || empty($_SESSION['user']['id'])) {
+        return false;
+    }
+    $last = (int) ($_SESSION['last_activity'] ?? time());
+    if (time() - $last >= portal_idle_seconds()) {
+        portal_end_idle_session(portal_current_page());
+        return false;
+    }
+    $_SESSION['last_activity'] = time();
+    return true;
 }
 
 function portal_require_login(): array
@@ -222,6 +242,52 @@ function portal_require_login(): array
         portal_redirect(portal_url('login.php'));
     }
     return $_SESSION['user'];
+}
+
+/** A portal page a student may be sent back to after signing in again, or '' when it is not one. */
+function portal_safe_page(string $page): string
+{
+    return preg_match('~^(?:(?:dashboard|index|notifications|profile)\.php|crad/(?:index|clearance|defenses|calendar|step)\.php)(?:\?do=[a-z]{1,20})?$~', $page) ? $page : '';
+}
+
+/** The page being requested, relative to the portal root, e.g. crad/step.php?do=chapters. */
+function portal_current_page(): string
+{
+    $root = str_replace('\\', '/', (string) realpath(__DIR__ . '/../..')) . '/';
+    $file = str_replace('\\', '/', (string) realpath((string) ($_SERVER['SCRIPT_FILENAME'] ?? '')));
+    $page = str_starts_with($file, $root) ? substr($file, strlen($root)) : '';
+    $do = $_GET['do'] ?? '';
+    return portal_safe_page($page . (is_string($do) && $do !== '' ? '?do=' . $do : ''));
+}
+
+/** Revoke the refresh token at SMS 2 so it cannot be used again. */
+function portal_revoke_token(): void
+{
+    $refresh = (string) ($_SESSION['tokens']['refresh'] ?? '');
+    if ($refresh !== '') {
+        portal_http('POST', PORTAL_API_URL . '/auth/revoke', [portal_client_auth_header()], ['refresh_token' => $refresh]);
+    }
+}
+
+/** Sign out after inactivity. The next sign-in returns to $page, where the browser restores what was typed. */
+function portal_end_idle_session(string $page = ''): void
+{
+    portal_revoke_token();
+    portal_end_session();
+    session_start();
+    $minutes = intdiv(portal_idle_seconds(), 60);
+    portal_flash('You were signed out after ' . $minutes . ' minutes with no activity. Sign in to continue where you left off.', 'warning');
+    if ($page !== '') {
+        $_SESSION['after_login'] = $page;
+    }
+}
+
+/** Where to go after signing in: the page open when the session timed out, otherwise the home page. */
+function portal_after_login_url(): string
+{
+    $page = portal_safe_page((string) ($_SESSION['after_login'] ?? ''));
+    unset($_SESSION['after_login']);
+    return portal_url($page !== '' ? $page : 'index.php');
 }
 
 function portal_end_session(): void
@@ -253,10 +319,24 @@ function portal_access_token(): ?string
         return (string) $tokens['access'];
     }
     if ($res['status'] !== 200 || empty($res['body']['access_token'])) {
+        $GLOBALS['portal_auth_error'] = $res['body']['error'] ?? null;
         return null;
     }
     portal_store_tokens($res['body']);
     return (string) $_SESSION['tokens']['access'];
+}
+
+/** SMS 2 no longer accepts this sign-in: end the session and say why on the login page. */
+function portal_sign_in_again(?array $error): never
+{
+    portal_end_session();
+    session_start();
+    if (($error['code'] ?? '') === 'account_inactive') {
+        portal_flash((string) ($error['message'] ?? '') ?: 'Your account was deactivated. Please contact the school to have it turned on again.', 'danger');
+    } else {
+        portal_flash('Your session ended. Please sign in again.', 'warning');
+    }
+    portal_redirect(portal_url('login.php'));
 }
 
 /**
@@ -269,10 +349,7 @@ function portal_api(string $path, string $method = 'GET', ?array $form = null)
 {
     $token = portal_access_token();
     if ($token === null) {
-        portal_end_session();
-        session_start();
-        portal_flash('Your session ended. Please sign in again.', 'warning');
-        portal_redirect(portal_url('login.php'));
+        portal_sign_in_again($GLOBALS['portal_auth_error'] ?? null);
     }
     $res = portal_http($method, PORTAL_API_URL . '/' . ltrim($path, '/'), ['Authorization: Bearer ' . $token], $form);
     if ($res['status'] === 0 || $res['status'] >= 500) {
@@ -292,10 +369,7 @@ function portal_api(string $path, string $method = 'GET', ?array $form = null)
         return null;
     }
     if ($res['status'] === 401) {
-        portal_end_session();
-        session_start();
-        portal_flash('Your session ended. Please sign in again.', 'warning');
-        portal_redirect(portal_url('login.php'));
+        portal_sign_in_again($res['body']['error'] ?? null);
     }
     if ($method !== 'GET' && $res['status'] >= 400 && $res['status'] < 500 && $res['status'] !== 404 && isset($res['body']['error']['message'])) {
         // A rule in SMS 2 refused the action: the message is meant for the student.

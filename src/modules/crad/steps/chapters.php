@@ -1,37 +1,70 @@
 <?php
-/** Chapter 1-3 upload form (included by crad/step.php). Uses $chapters from GET me/research/chapters. */
-$canAny = false;
+/** Chapters 1 to 3: one stepper, and the upload form of the chapter that is open (included by crad/step.php). Uses $chapters from GET me/research/chapters. */
+$stepper = [];
+$current = null;
 foreach (($chapters['chapters'] ?? []) as $c) {
-    $canAny = $canAny || !empty($c['can_submit']);
+    $sent = strtolower((string) ($c['latest']['status'] ?? ''));
+    [$key, $label, $icon] = match (true) {
+        $sent === 'accepted' => ['done', 'Accepted', 'fa-check'],
+        $sent === 'needs revision' => ['fix', 'For revision', 'fa-rotate-left'],
+        $sent !== '' => ['wait', 'Under review', 'fa-hourglass-half'],
+        !empty($c['can_submit']) => ['open', 'Ready', ''],
+        default => ['locked', 'Locked', 'fa-lock'],
+    };
+    $version = $c['latest'] ? 'Version ' . $c['latest']['version'] : '';
+    $c['note'] = match ($key) {
+        'done' => $version . ', accepted' . (!empty($c['latest']['updated_at']) ? ' ' . portal_date($c['latest']['updated_at']) : ''),
+        'wait' => $version . ', sent ' . portal_date($c['latest']['submitted_at'] ?? null),
+        'fix' => !empty($c['can_submit']) ? 'Send version ' . $c['next_version'] : (string) $c['reason'],
+        'open' => 'Send your first version',
+        // SMS 2 gives a short reason; say what has to happen first.
+        default => strcasecmp((string) $c['reason'], 'Adviser Approval Required') === 0
+            ? 'Your adviser must approve the progress update for this chapter first'
+            : (string) $c['reason'],
+    };
+    $stepper[] = $c + ['key' => $key, 'state' => $label, 'icon' => $icon];
+    $current ??= !empty($c['can_submit']) ? $c : null;
 }
+$canAny = $current !== null;
 ?>
 <section class="portal-card">
     <div class="d-flex align-items-center gap-3 mb-3">
         <span class="sp-ic <?= e($tone) ?>"><i class="fa-solid fa-file-arrow-up"></i></span>
         <div class="flex-grow-1"><div class="small text-muted fw-semibold text-uppercase"><?= $step ? 'Step ' . e((string) $step['no']) : 'Chapters 1 to 3' ?></div><div class="fw-bold fs-5" style="color:var(--ink)">Upload a chapter</div></div>
-        <?= portal_status_badge($step['status'] ?? null) ?>
+        <?php if (empty($chapters['available'])): // With the steps below, each chapter shows its own status. ?><?= portal_status_badge($step['status'] ?? null) ?><?php endif; ?>
     </div>
     <?php if (!is_array($chapters)): ?>
         <?= portal_empty('Your chapters could not be loaded right now. Please refresh the page.') ?>
     <?php elseif (empty($chapters['available'])): ?>
         <div class="sp-note"><i class="fa-solid fa-lock mt-1"></i><span><?= e($chapters['message'] ?: 'Chapter submission opens once your research group is officially registered.') ?></span></div>
-    <?php elseif (!$canAny): ?>
-        <div class="sp-note"><i class="fa-solid fa-circle-info mt-1"></i><span>No chapter can be sent right now. A chapter opens after your adviser approves its progress update, or when the latest version is returned for revision.</span></div>
     <?php else: ?>
         <form method="post" action="<?= e($self) ?>" enctype="multipart/form-data" data-sp-upload data-max-mb="<?= e((string) (int) ($chapters['max_mb'] ?? 10)) ?>">
             <?= portal_csrf_field() ?>
             <input type="hidden" name="submission_token" value="<?= e(bin2hex(random_bytes(32))) ?>">
-            <div class="mb-3">
-                <label class="form-label" for="chapter_number">Chapter</label>
-                <select class="form-select" id="chapter_number" name="chapter_number" required>
-                    <?php $picked = false; foreach ($chapters['chapters'] as $c):
-                        $sel = !$picked && !empty($c['can_submit']); $picked = $picked || $sel; ?>
-                        <option value="<?= e((string) $c['number']) ?>" <?= empty($c['can_submit']) ? 'disabled' : '' ?> <?= $sel ? 'selected' : '' ?>>
-                            <?= e($c['label']) ?> · <?= !empty($c['can_submit']) ? 'Version ' . e((string) $c['next_version']) . ($c['latest'] ? ' (revision)' : '') : e($c['reason']) ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
+            <ol class="sp-steps" aria-label="Chapters 1 to 3">
+                <?php foreach ($stepper as $c): $id = 'chapter_' . (int) $c['number']; $open = !empty($c['can_submit']); ?>
+                    <li class="sp-step is-<?= e($c['key']) ?>">
+                        <?php if ($open): ?>
+                            <input class="visually-hidden" type="radio" name="chapter_number" id="<?= e($id) ?>" value="<?= e((string) $c['number']) ?>" required
+                                   data-sp-chapter="<?= e($c['label'] . ', version ' . $c['next_version']) ?>" <?= $c['number'] === $current['number'] ? 'checked' : '' ?>>
+                        <?php endif; ?>
+                        <<?= $open ? 'label for="' . e($id) . '"' : 'div' ?> class="sp-step-body">
+                            <span class="sp-step-dot" aria-hidden="true"><?= $c['icon'] !== '' ? '<i class="fa-solid ' . e($c['icon']) . '"></i>' : e((string) $c['number']) ?></span>
+                            <span class="sp-step-text">
+                                <b><?= e($c['label']) ?></b>
+                                <span class="sp-step-state"><?= e($c['state']) ?></span>
+                                <small><?= e($c['note']) ?></small>
+                            </span>
+                        </<?= $open ? 'label' : 'div' ?>>
+                    </li>
+                <?php endforeach; ?>
+            </ol>
+            <?php if (!$canAny): $allDone = !array_filter($stepper, static fn(array $c): bool => $c['key'] !== 'done'); ?>
+                <?= $allDone
+                    ? portal_note('All three chapters are accepted.', 'fa-circle-check')
+                    : portal_note('Nothing to send right now. You will get a notification when a chapter opens or is reviewed.') ?>
+            <?php else: ?>
+            <h3 class="sp-form-title">Upload <span data-sp-chapter-name><?= e($current['label'] . ', version ' . $current['next_version']) ?></span></h3>
             <div class="mb-3">
                 <label class="form-label" for="document">File</label>
                 <label class="sp-drop d-block" for="document">
@@ -51,6 +84,7 @@ foreach (($chapters['chapters'] ?? []) as $c) {
                 <a href="crad/index.php" class="btn btn-soft">Cancel</a>
                 <button class="btn btn-primary" type="submit"><i class="fa-solid fa-paper-plane me-1"></i>Submit chapter</button>
             </div>
+            <?php endif; ?>
         </form>
     <?php endif; ?>
 </section>

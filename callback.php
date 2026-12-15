@@ -33,4 +33,4 @@ if ($res['status'] !== 200 || empty($res['body']['access_token'])) {
 }
 
 portal_complete_login($res['body']);
-portal_redirect(portal_url('index.php'));
+portal_redirect(portal_after_login_url());

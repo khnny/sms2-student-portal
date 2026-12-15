@@ -222,6 +222,11 @@ document.querySelectorAll('[data-sp-upload]').forEach(function (form) {
         btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Sending…';
     });
 });
+document.querySelectorAll('[data-sp-chapter]').forEach(function (radio) {
+    radio.addEventListener('change', function () {
+        if (radio.checked) { document.querySelector('[data-sp-chapter-name]').textContent = radio.getAttribute('data-sp-chapter'); }
+    });
+});
 document.querySelectorAll('[data-sp-other]').forEach(function (sel) {
     var other = document.querySelector(sel.getAttribute('data-sp-other'));
     var sync = function () { var on = sel.value.indexOf('Others') === 0; other.hidden = !on; other.required = on; };

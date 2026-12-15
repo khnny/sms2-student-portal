@@ -55,5 +55,8 @@ defined('PORTAL_DB_NAME') || define('PORTAL_DB_NAME', portal_env_first(['PORTAL_
 defined('PORTAL_DB_USER') || define('PORTAL_DB_USER', portal_env_first(['PORTAL_DB_USER', 'DB_USERNAME', 'DB_USER'], 'root'));
 defined('PORTAL_DB_PASS') || define('PORTAL_DB_PASS', portal_env_first(['PORTAL_DB_PASS', 'DB_PASSWORD', 'DB_PASS'], ''));
 
+// Sign a student out after this many minutes with no activity (2 to 720).
+defined('PORTAL_SESSION_IDLE_MINUTES') || define('PORTAL_SESSION_IDLE_MINUTES', portal_env('PORTAL_SESSION_IDLE_MINUTES', '30'));
+
 defined('PORTAL_APP_NAME') || define('PORTAL_APP_NAME', 'BCP Student Portal');
 date_default_timezone_set(portal_env('PORTAL_TIMEZONE', 'Asia/Manila'));

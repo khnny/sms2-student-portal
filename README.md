@@ -21,6 +21,7 @@ profile.php, webhook.php, callback.php, open.php   shared portal pages
 crad/                        CRAD (Research) pages the student opens
   index.php                    Research Workspace
   step.php                     every CRAD step (step.php?do=group, proposal, chapters, ...)
+  calendar.php                 Defense schedules, milestone dates and target completion by month
   defenses.php, clearance.php
 <module>/                    pages of the next module (Registrar, Payments, ...)
 
@@ -98,6 +99,7 @@ HostForge gives one database per app, so the portal is its **own app** with its 
    - `PORTAL_PUBLIC_URL=https://<portal app address>`
    - `PORTAL_CLIENT_SECRET=<client secret>`
    - `PORTAL_WEBHOOK_SECRET=<webhook secret>`
+   - Optional: `PORTAL_SESSION_IDLE_MINUTES=30`. A student with no activity for this long is signed out, with a warning 2 minutes before. Text typed in a form is kept in that browser tab and comes back after signing in again.
    - Database: nothing to add. HostForge injects `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME` and `DB_PASSWORD` for the app database, and the portal reads them. `PORTAL_DB_*` still overrides them.
 4. **SMS 2 app Environment Variables:**
    - `SMS2_JWT_SECRET=<a third random value>`
