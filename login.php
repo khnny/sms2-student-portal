@@ -5,8 +5,8 @@
  * The student types their SMS 2 email or student number and password here.
  * The portal never stores passwords: it sends them server-to-server to the
  * SMS 2 API (grant_type=password, with the client secret), and SMS 2 checks
- * them with its own lockout and Authenticator rules. Students with an
- * Authenticator then enter their 6-digit code (or an emailed code) here too.
+ * them with its own lockout rules, then emails a 6-digit code that the student
+ * enters here. The Authenticator app is offered only when SMS 2 lists it.
  */
 declare(strict_types=1);
 require_once __DIR__ . '/src/core/bootstrap.php';
@@ -17,7 +17,7 @@ if (portal_logged_in()) {
 
 const PORTAL_MFA_TTL = 600;
 
-/** @return array{token: string, at: int, username: string, method: string, sent_to?: string}|null */
+/** @return array{token: string, at: int, username: string, method: string, methods?: list<string>, sent_to?: string}|null */
 function portal_login_mfa(): ?array
 {
     $mfa = $_SESSION['login_mfa'] ?? null;
@@ -71,7 +71,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'client_ip' => portal_client_ip(),
         ]);
         if ($res['status'] === 200 && !empty($res['body']['mfa_required']) && !empty($res['body']['mfa_token'])) {
-            $_SESSION['login_mfa'] = ['token' => (string) $res['body']['mfa_token'], 'at' => time(), 'username' => $username, 'method' => 'authenticator'];
+            // The code must be checked with the method SMS 2 used: when email is the only one, the code is already sent.
+            $methods = array_values(array_intersect(['authenticator', 'email'], (array) ($res['body']['methods'] ?? []))) ?: ['authenticator', 'email'];
+            $_SESSION['login_mfa'] = [
+                'token' => (string) $res['body']['mfa_token'], 'at' => time(), 'username' => $username,
+                'method' => $methods[0], 'methods' => $methods, 'sent_to' => (string) ($res['body']['sent_to'] ?? ''),
+            ];
+            if ($methods[0] === 'email' && empty($res['body']['email_sent'])) {
+                portal_flash((string) ($res['body']['email_message'] ?? '') ?: 'We could not email a code right now. Use "Send a new code" to try again.', 'warning');
+            }
             portal_login_back();
         }
         if ($res['status'] === 200 && !empty($res['body']['access_token'])) {
@@ -106,13 +114,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_SESSION['login_mfa']['sent_to'] = (string) ($res['body']['data']['sent_to'] ?? '');
             portal_flash('We emailed a 6-digit code to ' . ($_SESSION['login_mfa']['sent_to'] ?: 'your email') . '.', 'info');
         } else {
+            if ($res['status'] === 429) {
+                // Still cooling down: the code emailed earlier is valid, so let the student enter it.
+                $_SESSION['login_mfa']['method'] = 'email';
+            }
             portal_flash(portal_login_error($res, 'We could not email a code right now.'), 'warning');
         }
         portal_login_back();
     }
 
     if ($action === 'use_authenticator') {
-        $_SESSION['login_mfa']['method'] = 'authenticator';
+        if (in_array('authenticator', $mfa['methods'] ?? ['authenticator'], true)) {
+            $_SESSION['login_mfa']['method'] = 'authenticator';
+        }
         portal_login_back();
     }
 
@@ -207,7 +221,10 @@ $pageTitle = $mfa ? 'Verify sign-in' : 'Sign in';
         <div class="d-flex justify-content-between align-items-center mt-3 small">
             <form method="POST" class="m-0">
                 <?= portal_csrf_field() ?>
-                <?php if ($mfa['method'] === 'email'): ?>
+                <?php if ($mfa['method'] === 'email' && !in_array('authenticator', $mfa['methods'] ?? ['authenticator'], true)): ?>
+                    <input type="hidden" name="action" value="email">
+                    <button class="btn btn-link btn-sm p-0" type="submit">Send a new code</button>
+                <?php elseif ($mfa['method'] === 'email'): ?>
                     <input type="hidden" name="action" value="use_authenticator">
                     <button class="btn btn-link btn-sm p-0" type="submit">Use Authenticator app</button>
                 <?php else: ?>
