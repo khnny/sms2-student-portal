@@ -116,6 +116,7 @@ jobs:
           expect 403 GET  /storage/                  "storage/ blocked"
           expect 403 GET  /README.md                 ".md files blocked"
           expect 405 GET  /webhook.php               "webhook rejects GET"
+          expect 401 POST /session.php               "keep-alive rejects a signed-out call"
           expect 401 POST /webhook.php               "webhook rejects unsigned POST"
           # Uploads: PHP's default 2 MB would block chapter uploads (up to 10 MB) before they reach SMS 2.
           limits=$(docker exec portal php -r 'echo ini_get("upload_max_filesize"), " ", ini_get("post_max_size");')

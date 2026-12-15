@@ -39,9 +39,9 @@ function portal_header(string $title, string $active, array $user, string $lead 
     <link rel="stylesheet" href="assets/vendor/bootstrap/bootstrap.min.css">
     <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="assets/vendor/fonts/inter.css">
-    <link rel="stylesheet" href="assets/css/portal.css?v=6">
+    <link rel="stylesheet" href="assets/css/portal.css?v=7">
 </head>
-<body class="sms-app">
+<body class="sms-app" data-sp-idle="<?= e((string) portal_idle_seconds()) ?>" data-sp-user="<?= e((string) $user['id']) ?>" data-sp-page="<?= e(portal_current_page()) ?>" data-sp-csrf="<?= e(portal_csrf_token()) ?>">
 <header class="sp-topbar">
     <button class="sp-icon-btn sp-menu" type="button" data-sp-menu aria-label="Menu"><i class="fa-solid fa-bars"></i></button>
     <a class="sp-brand" href="index.php"><img src="assets/img/bcp-crest.png" alt=""><span>BCP</span><small>Student Portal</small></a>
@@ -64,7 +64,7 @@ function portal_header(string $title, string $active, array $user, string $lead 
                 <a class="dropdown-item" href="profile.php"><i class="fa-regular fa-id-card me-2"></i>My profile</a>
                 <a class="dropdown-item" href="notifications.php"><i class="fa-regular fa-bell me-2"></i>Notifications</a>
                 <div class="dropdown-divider"></div>
-                <form method="post" action="logout.php" class="m-0">
+                <form method="post" action="logout.php" class="m-0" data-sp-signout>
                     <?= portal_csrf_field() ?>
                     <button class="dropdown-item text-danger" type="submit"><i class="fa-solid fa-right-from-bracket me-2"></i>Sign out</button>
                 </form>
@@ -101,7 +101,7 @@ function portal_header(string $title, string $active, array $user, string $lead 
         <nav class="sp-crumbs" aria-label="breadcrumb"><a href="index.php" aria-label="Home"><i class="fa-solid fa-house"></i></a><span>/</span><a href="index.php">Student Portal</a><span>/</span><b><?= e($active === 'index' ? 'Announcement Bulletin' : $title) ?></b></nav>
         <div class="sp-page-head"><div><h1 class="sp-title"><?= e($title) ?></h1><?php if ($lead !== ''): ?><p class="sp-lead"><?= e($lead) ?></p><?php endif; ?></div></div>
         <?php if ($flash): ?>
-            <div class="alert alert-<?= e($flash['type']) ?>"><?= e($flash['message']) ?></div>
+            <div class="alert alert-<?= e($flash['type']) ?>" data-sp-flash="<?= e($flash['type']) ?>"><?= e($flash['message']) ?></div>
         <?php endif; ?>
         <?php if (!empty($GLOBALS['portal_stale_at'])): ?>
             <div class="alert alert-warning d-flex gap-2"><i class="fa-solid fa-plug-circle-exclamation mt-1"></i><span>SMS 2 cannot be reached right now. You are seeing your last known status from <b><?= e(date('M j, Y g:i A', (int) $GLOBALS['portal_stale_at'])) ?></b>. Uploads and forms will work again once it is back.</span></div>
@@ -120,8 +120,26 @@ function portal_footer(): void
     </main>
     <footer class="sp-footer"><span>&copy; <?= e(date('Y')) ?> Bestlink College of the Philippines. All rights reserved.</span><span>BCP Student Portal</span></footer>
 </div>
+<?php /* Shown by assets/js/session.js shortly before an inactive student is signed out. */ ?>
+<div class="modal fade sp-modal sp-idle" id="spIdle" tabindex="-1" role="alertdialog" aria-labelledby="spIdleTitle" aria-describedby="spIdleText" data-bs-backdrop="static" data-bs-keyboard="false" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-body">
+                <div class="sp-idle-clock" data-sp-idle-ring><span data-sp-idle-left aria-hidden="true">2:00</span></div>
+                <h2 id="spIdleTitle">Are you still there?</h2>
+                <p id="spIdleText">You will be signed out because there was no activity. Anything you typed is kept, except chosen files.</p>
+                <div class="sp-idle-actions">
+                    <button type="button" class="btn btn-primary" data-sp-idle-stay>Stay signed in</button>
+                    <button type="button" class="btn btn-link" data-sp-idle-out>Sign out now</button>
+                </div>
+                <div class="visually-hidden" aria-live="assertive" data-sp-idle-say></div>
+            </div>
+        </div>
+    </div>
+</div>
 <script src="assets/vendor/bootstrap/bootstrap.bundle.min.js"></script>
 <script src="assets/js/portal.js?v=2" defer></script>
+<script src="assets/js/session.js?v=1" defer></script>
 </body>
 </html>
     <?php
