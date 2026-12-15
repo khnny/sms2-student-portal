@@ -662,6 +662,9 @@ label.sp-step-body:hover .sp-step-text b { color: var(--sms-primary); }
 .login-step { display: flex; gap: .75rem; align-items: flex-start; padding: .75rem .9rem; border-radius: 10px; background: #eef2ff; border: 1px solid #c7d2fe; text-align: left; }
 .login-step i { color: #5350d6; font-size: 1.2rem; margin-top: .15rem; }
 .login-step strong { color: #0f172a; }
+.login-ttl { display: flex; align-items: baseline; gap: .4rem; margin-top: .35rem; font-size: .8rem; font-weight: 700; color: #3730a3; }
+.login-step .login-ttl i { margin: 0; font-size: .78rem; color: inherit; }
+.login-ttl.is-over { color: #b91c1c; }
 .login-side {
     position: relative; display: flex; flex-direction: column; justify-content: center; padding: 1.15rem 1.35rem; color: #fff;
     background: radial-gradient(circle at 80% 18%, rgba(255, 255, 255, .14) 0%, rgba(255, 255, 255, 0) 42%), linear-gradient(160deg, rgba(12, 40, 110, .58) 0%, rgba(8, 28, 72, .44) 100%);
