@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/src/core/bootstrap.php';
 require_once __DIR__ . '/src/core/layout.php';
 require_once __DIR__ . '/src/core/home-summary.php';
+require_once __DIR__ . '/src/modules/crad/research-dates.php';
 $user = portal_require_login();
 
 $me = portal_api('me');
@@ -13,6 +14,8 @@ $defenses = portal_api('me/defenses') ?? [];
 $clearance = portal_api('me/clearance') ?? ['clearances' => [], 'payments' => []];
 $announcements = array_slice(portal_api('announcements') ?? [], 0, 4);
 $notifications = array_slice(portal_local_notifications($user, 5), 0, 4);
+
+$deadlines = array_slice(portal_open_dates(portal_research_dates($defenses, portal_api('me/research/timeline') ?? [], $research)), 0, 4);
 
 $upcoming = null;
 foreach (array_reverse($defenses) as $d) {
@@ -86,6 +89,10 @@ portal_header('Dashboard', 'dashboard', $user);
                     <a class="portal-action" href="crad/step.php?do=<?= e($key) ?>"><span class="sp-ic sm <?= e($colors[$key] ?? 'blue') ?>"><i class="fa-solid <?= e($action['icon']) ?>"></i></span><span><?= e($action['label']) ?></span></a>
                 <?php endforeach; ?>
             </div>
+        </section>
+        <section class="portal-card mt-3">
+            <div class="sp-section-h"><h2>Upcoming deadlines</h2><a href="crad/calendar.php" class="sp-link-more">Open calendar</a></div>
+            <?= $deadlines ? portal_date_list($deadlines) : portal_empty('Nothing is due right now. Defense schedules and milestone dates appear here.') ?>
         </section>
     </div>
     <div class="col-xl-5">

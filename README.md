@@ -21,6 +21,7 @@ profile.php, webhook.php, callback.php, open.php   shared portal pages
 crad/                        CRAD (Research) pages the student opens
   index.php                    Research Workspace
   step.php                     every CRAD step (step.php?do=group, proposal, chapters, ...)
+  calendar.php                 Defense schedules, milestone dates and target completion by month
   defenses.php, clearance.php
 <module>/                    pages of the next module (Registrar, Payments, ...)
 

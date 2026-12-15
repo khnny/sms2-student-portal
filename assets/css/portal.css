@@ -553,6 +553,51 @@ label.sp-step-body:hover .sp-step-text b { color: var(--sms-primary); }
 .sp-reqs li.is-fix .sp-req-text small { color: var(--sms-danger); }
 .sp-reqs li .btn { flex: none; }
 
+/* research dates: rows used by the calendar page and the dashboard */
+.sp-dates { list-style: none; margin: 0; padding: 0; }
+.sp-dates li { --when: var(--sms-text-muted); border-top: 1px solid var(--sms-border-soft); }
+.sp-dates li:first-child { border-top: 0; }
+.sp-dates li.is-overdue { --when: var(--sms-danger); }
+.sp-dates li.is-soon { --when: var(--sms-warning); }
+.sp-dates li.is-review { --when: var(--sms-info); }
+.sp-dates li.is-done { --when: var(--sms-success); }
+.sp-dates a { display: flex; align-items: center; gap: .8rem; padding: .6rem 0; color: inherit; text-decoration: none; }
+.sp-date-tile { flex: none; width: 44px; padding: .3rem 0 .35rem; border-radius: 10px; text-align: center; line-height: 1.1; background: var(--sms-primary-xlight); color: var(--sms-primary); }
+.sp-date-tile small { display: block; font-size: .68rem; font-weight: 600; }
+.sp-date-tile b { font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.sp-dates li.is-overdue .sp-date-tile, .sp-dates li.is-soon .sp-date-tile { background: color-mix(in srgb, var(--when) 11%, var(--sms-surface)); color: var(--when); }
+.sp-date-text { flex: 1; min-width: 0; }
+.sp-date-text b { display: block; font-size: .9rem; font-weight: 600; color: var(--sms-text-strong); overflow-wrap: anywhere; }
+.sp-dates a:hover .sp-date-text b { color: var(--sms-primary); }
+.sp-date-text small { display: block; font-size: .8rem; color: var(--sms-text-muted); }
+.sp-date-when { flex: none; font-size: .8rem; font-weight: 650; color: var(--when); }
+
+/* month calendar */
+.sp-cal-head { display: flex; align-items: center; gap: .35rem; margin-bottom: .8rem; }
+.sp-cal-head h2 { flex: 1; margin: 0; font-size: 1.15rem; font-weight: 700; }
+.sp-cal { width: 100%; table-layout: fixed; border-collapse: collapse; }
+.sp-cal th { padding: .35rem .5rem; font-size: .76rem; font-weight: 600; color: var(--sms-text-muted); text-align: left; }
+.sp-cal td { height: 96px; padding: .35rem; vertical-align: top; border: 1px solid var(--sms-border-soft); }
+.sp-cal td.is-out { background: var(--sms-surface-muted); }
+.sp-cal td.is-out .sp-cal-day { color: var(--sms-text-faint); }
+.sp-cal-day { display: grid; place-items: center; width: 26px; height: 26px; margin-bottom: .2rem; border-radius: 50%; font-size: .82rem; font-weight: 600; color: var(--sms-text-strong); font-variant-numeric: tabular-nums; }
+.sp-cal td.is-today .sp-cal-day { background: var(--sms-primary); color: var(--sms-surface); }
+.sp-cal-item, .sp-cal-key li { --kind: var(--sms-primary); }
+.sp-cal-item.is-defense, .sp-cal-key .is-defense { --kind: #7c3aed; }
+.sp-cal-item.is-plan, .sp-cal-key .is-plan { --kind: #0f766e; }
+[data-theme="dark"] .sp-cal-item.is-defense, [data-theme="dark"] .sp-cal-key .is-defense { --kind: #c4b5fd; }
+[data-theme="dark"] .sp-cal-item.is-plan, [data-theme="dark"] .sp-cal-key .is-plan { --kind: #5eead4; }
+.sp-cal-item.is-overdue, .sp-cal-key .is-overdue { --kind: var(--sms-danger); }
+.sp-cal-item { display: block; margin-top: 3px; padding: .18rem .4rem; border-radius: 6px; font-size: .74rem; font-weight: 600; line-height: 1.35; text-decoration: none; color: var(--kind); background: color-mix(in srgb, var(--kind) 12%, var(--sms-surface)); }
+.sp-cal-item span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sp-cal-item:hover { color: var(--kind); background: color-mix(in srgb, var(--kind) 22%, var(--sms-surface)); }
+.sp-cal-item.is-done { opacity: .72; }
+.sp-cal-item.is-done span { text-decoration: line-through; }
+.sp-cal-more { display: block; margin-top: 3px; padding-left: .4rem; font-size: .72rem; color: var(--sms-text-muted); }
+.sp-cal-key { display: flex; flex-wrap: wrap; gap: .3rem 1.1rem; list-style: none; margin: .85rem 0 0; padding: 0; font-size: .8rem; color: var(--sms-text-muted); }
+.sp-cal-key li::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: .4rem; border-radius: 3px; background: var(--kind); }
+.sp-cal-month { display: none; }
+
 /* ----------------------------------------------------------- responsive */
 @media (max-width: 1199.98px) { .sp-search { width: min(280px, 26vw); margin-left: 1rem; } }
 @media (max-width: 991.98px) {
@@ -581,6 +626,14 @@ label.sp-step-body:hover .sp-step-text b { color: var(--sms-primary); }
     .sp-bulletin { grid-template-columns: 1fr; }
     .portal-card .fs-5 { font-size: 1.05rem !important; }
     .sp-card-head { flex-wrap: wrap; }
+    /* no room for titles in a phone cell: show bars there and name them in the list below */
+    .sp-cal th { text-align: center; padding: .3rem 0; }
+    .sp-cal td { height: 52px; padding: .2rem; }
+    .sp-cal-day { margin: 0 auto .15rem; }
+    .sp-cal-item { height: 5px; margin: 2px 3px 0; padding: 0; border-radius: 3px; background: var(--kind); pointer-events: none; }
+    .sp-cal-item span, .sp-cal-more { display: none; }
+    .sp-cal-month { display: block; margin-top: 1.1rem; padding-top: 1rem; border-top: 1px solid var(--sms-border-soft); }
+    .sp-cal-month h3 { font-size: .95rem; font-weight: 700; margin: 0 0 .3rem; }
     .sp-steps { grid-template-columns: 1fr; margin-bottom: 1rem; }
     .sp-step { text-align: left; }
     .sp-step + .sp-step::before { top: -50%; right: auto; left: 21px; width: 2px; height: 100%; }
