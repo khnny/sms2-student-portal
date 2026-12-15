@@ -66,6 +66,8 @@ return [
                     'Rejected' => 'Your defense application' . $ref . ' was returned by CRAD. Edit it and submit again.',
                 ][$status] ?? 'Your defense application' . $ref . ' is now ' . $status . '.';
                 return ['Defense application: ' . ($status === 'Rejected' ? 'Returned' : $status), $body];
+            case 'research.group_number_assigned':
+                return ['Official group number: ' . ($d['group_number'] ?? ''), 'CRAD gave your group its official number, ' . ($d['group_number'] ?? '') . '. Open the Research Workspace to see your next step.'];
             case 'research.adviser_assigned':
                 return ['Adviser assigned', ($d['adviser'] ?? 'An adviser') . ' is now the adviser of group ' . ($d['group_number'] ?? '') . '.'];
             case 'submission.reviewed':

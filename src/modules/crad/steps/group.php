@@ -6,6 +6,10 @@ $min = (int) ($data['min_members'] ?? 5);
 if ($members === []) {
     $members = [['full_name' => (string) $user['name'], 'student_id' => (string) ($user['student_id'] ?? ''), 'section' => '', 'is_leader' => true]];
 }
+// The group form keeps its STU- reference; the official number from CRAD comes with the statement.
+$officialNumber = (string) ($statement['summary']['group_number'] ?? '');
+$officialNumber = str_starts_with(strtoupper($officialNumber), 'STU-') ? '' : $officialNumber;
+$approved = in_array($data['flow_status'] ?? '', ['approved', 'ready_for_assignment'], true);
 ?>
 <section class="portal-card">
     <?= portal_step_head('fa-users', 'Research group', $tone, $step, 'Research group') ?>
@@ -13,8 +17,9 @@ if ($members === []) {
         <?= portal_empty('Your research group could not be loaded right now. Please refresh the page.') ?>
     <?php else: ?>
         <dl class="sp-facts">
-            <div><dt>Status</dt><dd><?= e($data['status_label']) ?></dd></div>
-            <?php if ($data['group_number'] !== ''): ?><div><dt>Group</dt><dd><?= e($data['group_number']) ?></dd></div><?php endif; ?>
+            <div><dt>Status</dt><dd><?= e($approved ? 'Approved' : $data['status_label']) ?></dd></div>
+            <?php if ($officialNumber !== ''): ?><div><dt>Official group no.</dt><dd><?= e($officialNumber) ?></dd></div>
+            <?php elseif ($data['group_number'] !== ''): ?><div><dt>Group</dt><dd><?= e($data['group_number']) ?></dd></div><?php endif; ?>
             <div><dt>Members needed</dt><dd><?= e($min === $max ? (string) $max : $min . ' to ' . $max) ?></dd></div>
         </dl>
         <?php if ($data['remarks'] !== ''): ?><?= portal_note('Remarks: ' . $data['remarks'], 'fa-comment', 'mb-3') ?><?php endif; ?>
@@ -23,7 +28,13 @@ if ($members === []) {
                 <thead><tr><th>Name</th><th>Student no.</th><th>Section</th></tr></thead>
                 <tbody><?php foreach ($members as $m): ?><tr><td><?= e($m['full_name']) ?><?= !empty($m['is_leader']) ? ' <span class="badge text-bg-light">Leader</span>' : '' ?></td><td><?= e($m['student_id']) ?></td><td><?= e($m['section']) ?></td></tr><?php endforeach; ?></tbody>
             </table></div>
-            <?= portal_note('Your group was submitted and is being processed. You will get a notification when it is approved.', 'fa-lock') ?>
+            <?php if ($officialNumber !== ''): ?>
+                <?= portal_note('CRAD gave your group its official number: ' . $officialNumber . '.', 'fa-circle-check') ?>
+            <?php elseif ($approved): ?>
+                <?= portal_note('Your group is approved. Your official group number appears here after CRAD approves your title and generates it.', 'fa-circle-check') ?>
+            <?php else: ?>
+                <?= portal_note('Your group was submitted and is being processed. You will get a notification when it is approved.', 'fa-lock') ?>
+            <?php endif; ?>
         <?php else: ?>
             <form method="post" action="<?= e($self) ?>">
                 <?= portal_csrf_field() ?>

@@ -7,6 +7,7 @@ $agenda = $val('research_agenda', (string) ($opt['default_agenda'] ?? ''));
 $agendaIsOther = $agenda !== '' && !in_array($agenda, $opt['research_agendas'] ?? [], true);
 $sdgValue = static fn(array $s): string => 'SDG ' . $s['num'] . ' — ' . $s['title'];
 $pickedSdg = $val('primary_sdg');
+$titleApproved = $sub && strcasecmp((string) $sub['crad_status'], 'Approved') === 0;
 ?>
 <section class="portal-card">
     <?= portal_step_head('fa-file-signature', 'Title approval form', $tone, $step, 'Title approval') ?>
@@ -28,7 +29,11 @@ $pickedSdg = $val('primary_sdg');
         <?php endif; endforeach; ?>
         <?php if (empty($data['can_submit'])): ?>
             <?php if ($sub): ?><p class="fw-semibold mt-3 mb-2" style="color:var(--ink)"><?= e($sub['title']) ?></p><?php endif; ?>
-            <?= portal_note($data['message'] ?: 'The title approval form is not open yet.', $sub ? 'fa-hourglass-half' : 'fa-lock') ?>
+            <?php if ($titleApproved): ?>
+                <?= portal_note('Your title is approved by your adviser, the coordinator and CRAD.', 'fa-circle-check') ?>
+            <?php else: ?>
+                <?= portal_note($data['message'] ?: 'The title approval form is not open yet.', $sub ? 'fa-hourglass-half' : 'fa-lock') ?>
+            <?php endif; ?>
         <?php else: ?>
             <?php if (!empty($data['is_resubmit'])): ?><?= portal_note('Your form was returned. Fix it below and send it again.', 'fa-rotate-left', 'mb-3') ?><?php endif; ?>
             <form method="post" action="<?= e($self) ?>" class="mt-2">
