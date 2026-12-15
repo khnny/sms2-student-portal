@@ -3,11 +3,27 @@
 declare(strict_types=1);
 require_once __DIR__ . '/../src/core/bootstrap.php';
 require_once __DIR__ . '/../src/core/layout.php';
+require_once __DIR__ . '/../src/modules/crad/clearance-checklist.php';
 $user = portal_require_login();
 $data = portal_api('me/clearance') ?? ['clearances' => [], 'payments' => []];
+$form = portal_api('me/research/clearance-form');
+$stages = !empty($form['available']) ? $form['stages'] : [];
+$payment = $stages ? portal_api('me/research/payment') : null;
+$chapters = $stages ? portal_api('me/research/chapters') : null;
+$manuscript = $stages ? portal_api('me/research/manuscript') : null;
 $stage = static fn($s) => ucwords(str_replace('_', ' ', (string) $s));
 portal_header('Clearance & payment', 'crad/clearance.php', $user, 'Your college payment and research clearance status.');
 ?>
+<?php if ($stages): ?>
+<section class="portal-card mb-3">
+    <div class="sp-section-h mb-3"><h2>Clearance requirements</h2></div>
+    <div class="sp-reqs-grid">
+        <?php foreach ($stages as $s): ?>
+            <?= portal_clearance_checklist($s['label'] . ' clearance', portal_clearance_items($s, $payment, $chapters, $manuscript, $stages)) ?>
+        <?php endforeach; ?>
+    </div>
+</section>
+<?php endif; ?>
 <div class="row g-3">
     <div class="col-xl-6">
         <section class="portal-card h-100">
