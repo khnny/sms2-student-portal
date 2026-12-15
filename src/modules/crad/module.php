@@ -15,6 +15,7 @@ return [
     'api_prefix' => 'me/research',
     'nav' => [
         ['crad/index.php', 'Research Workspace', 'fa-flask'],
+        ['crad/calendar.php', 'Calendar', 'fa-calendar-days'],
         ['group' => 'Research Steps', 'icon' => 'fa-list-check', 'items' => [
             ['crad/step.php?do=group', 'Research group', 'fa-user-group'],
             ['crad/step.php?do=proposal', 'Title approval', 'fa-file-signature'],
