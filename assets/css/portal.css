@@ -456,6 +456,28 @@ label.sp-drop:hover { border-color: var(--sms-primary-light); background: var(--
 .sp-facts dt { font-size: .74rem; font-weight: 500; color: var(--sms-text-muted); }
 .sp-facts dd { margin: 0; font-weight: 600; color: var(--sms-text-strong); }
 
+/* inactivity warning: the ring empties as the time runs out */
+.sp-idle .modal-dialog { max-width: 400px; }
+.sp-idle .modal-body { padding: 1.75rem 1.5rem 1.35rem; text-align: center; }
+.sp-idle-clock {
+    --left: 100; width: 96px; height: 96px; margin: 0 auto 1.1rem; border-radius: 50%; display: grid; place-items: center;
+    background: conic-gradient(var(--sms-primary) calc(var(--left) * 1%), var(--sms-border) 0);
+}
+.sp-idle-clock span {
+    width: 80px; height: 80px; border-radius: 50%; display: grid; place-items: center; background: var(--sms-surface);
+    color: var(--sms-heading); font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.sp-idle-clock.is-low { background: conic-gradient(var(--sms-danger) calc(var(--left) * 1%), var(--sms-border) 0); }
+.sp-idle-clock.is-low span { color: var(--sms-danger); }
+.sp-idle h2 { font-size: 1.2rem; font-weight: 700; margin: 0 0 .4rem; }
+.sp-idle p { font-size: .9rem; color: var(--sms-text-muted); margin: 0 auto 1.2rem; max-width: 34ch; }
+.sp-idle-actions { display: grid; gap: .3rem; }
+.sp-idle-actions .btn-primary { padding: .65rem 1rem; }
+
+/* draft restored after a timeout */
+.sp-draft { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .4rem 1rem; padding: .6rem .85rem; margin-bottom: 1rem; border-radius: 10px; background: var(--sms-primary-xlight); color: var(--sms-text-strong); font-size: .87rem; }
+.sp-draft .btn { padding: .1rem .2rem; font-size: .85rem; }
+
 /* profile */
 .sp-profile-head { display: flex; align-items: center; gap: 1rem; }
 .sp-profile-avatar { width: 64px; height: 64px; border-radius: 18px; display: grid; place-items: center; font-weight: 700; font-size: 1.35rem; color: #fff; background: linear-gradient(135deg, #3477ba, #17477f); box-shadow: 0 8px 18px rgba(23, 71, 127, .25); flex: none; }

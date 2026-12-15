@@ -13,6 +13,9 @@ define('PORTAL_DB_NAME', 'sms2_portal');
 define('PORTAL_DB_USER', 'root');
 define('PORTAL_DB_PASS', '');
 
+// Minutes with no activity before a student is signed out (default 30)
+// define('PORTAL_SESSION_IDLE_MINUTES', '30');
+
 // HostForge example
 // define('PORTAL_SMS2_URL', 'https://sms2.your-domain.com');
 // define('PORTAL_PUBLIC_URL', 'https://portal.your-domain.com');

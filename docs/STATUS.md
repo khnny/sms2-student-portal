@@ -64,7 +64,7 @@ Never commit values. Secrets go in HostForge Environment Variables or the gitign
 - Optional: `SMS2_OPENAI_API_KEY`, `SMS2_WEBAUTHN_RP_ID`
 
 **Student Portal app**
-- `PORTAL_SMS2_URL`, `PORTAL_API_URL` (optional), `PORTAL_PUBLIC_URL`, `PORTAL_CLIENT_ID` (default `student-portal`), `PORTAL_CLIENT_SECRET`, `PORTAL_WEBHOOK_SECRET`, `PORTAL_TIMEZONE` (default `Asia/Manila`)
+- `PORTAL_SMS2_URL`, `PORTAL_API_URL` (optional), `PORTAL_PUBLIC_URL`, `PORTAL_CLIENT_ID` (default `student-portal`), `PORTAL_CLIENT_SECRET`, `PORTAL_WEBHOOK_SECRET`, `PORTAL_TIMEZONE` (default `Asia/Manila`), `PORTAL_SESSION_IDLE_MINUTES` (default `30`: sign out after this many minutes with no activity, 2 to 720)
 - Database: HostForge injects `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`; `PORTAL_DB_*` overrides them.
 - `PORTAL_CLIENT_SECRET` must equal `SMS2_PORTAL_CLIENT_SECRET`, and `PORTAL_WEBHOOK_SECRET` must equal `SMS2_PORTAL_WEBHOOK_SECRET`.
 

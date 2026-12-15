@@ -85,7 +85,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($res['status'] === 200 && !empty($res['body']['access_token'])) {
             unset($_SESSION['login_username']);
             portal_complete_login($res['body']);
-            portal_redirect(portal_url('index.php'));
+            portal_redirect(portal_after_login_url());
         }
         if ($res['status'] !== 400 && $res['status'] !== 423) {
             error_log('Portal password sign-in failed: HTTP ' . $res['status'] . ' ' . $res['error'] . ' ' . (string) ($res['body']['error']['code'] ?? ''));
@@ -141,7 +141,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($res['status'] === 200 && !empty($res['body']['access_token'])) {
             unset($_SESSION['login_mfa'], $_SESSION['login_username']);
             portal_complete_login($res['body']);
-            portal_redirect(portal_url('index.php'));
+            portal_redirect(portal_after_login_url());
         }
         $code = (string) ($res['body']['error']['code'] ?? '');
         if ($code !== 'invalid_code') {
@@ -175,7 +175,7 @@ $pageTitle = $mfa ? 'Verify sign-in' : 'Sign in';
     <link rel="stylesheet" href="assets/vendor/bootstrap/bootstrap.min.css">
     <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="assets/vendor/fonts/inter.css">
-    <link rel="stylesheet" href="assets/css/portal.css?v=6">
+    <link rel="stylesheet" href="assets/css/portal.css?v=7">
 </head>
 <body class="portal-login">
 <main class="login-stage">
