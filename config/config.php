@@ -58,5 +58,14 @@ defined('PORTAL_DB_PASS') || define('PORTAL_DB_PASS', portal_env_first(['PORTAL_
 // Sign a student out after this many minutes with no activity (2 to 720).
 defined('PORTAL_SESSION_IDLE_MINUTES') || define('PORTAL_SESSION_IDLE_MINUTES', portal_env('PORTAL_SESSION_IDLE_MINUTES', '30'));
 
+// M7 (Dec 2026 audit): which proxy may set X-Forwarded-For. Comma-separated IPs or CIDR
+// ranges of the hosting proxy (e.g. 10.0.0.0/8). Empty keeps the earlier behaviour (trust the
+// last entry), so set it on HostForge once the proxy range is confirmed. PORTAL_PROXY_HOPS is
+// the number of trusted proxies in front of the portal (default 1).
+defined('PORTAL_TRUSTED_PROXIES') || define('PORTAL_TRUSTED_PROXIES', portal_env('PORTAL_TRUSTED_PROXIES', ''));
+defined('PORTAL_PROXY_HOPS') || define('PORTAL_PROXY_HOPS', portal_env('PORTAL_PROXY_HOPS', '1'));
+// L4: days a cached SMS 2 answer (personal data) is kept in portal_api_cache (1 to 90).
+defined('PORTAL_CACHE_DAYS') || define('PORTAL_CACHE_DAYS', portal_env('PORTAL_CACHE_DAYS', '14'));
+
 defined('PORTAL_APP_NAME') || define('PORTAL_APP_NAME', 'BCP Student Portal');
 date_default_timezone_set(portal_env('PORTAL_TIMEZONE', 'Asia/Manila'));

@@ -36,9 +36,13 @@ portal_header('My profile', 'profile', $user, 'Your student record from the Regi
     <div class="sp-section-h"><h2>Student information</h2></div>
     <dl class="sp-kv">
         <?php foreach ($rows as $label => $value): ?>
-            <div><dt><?= e($label) ?></dt><dd><?= e(($value ?? '') !== '' ? $value : '—') ?></dd></div>
+            <div><dt><?= e($label) ?></dt><dd><?= ($value ?? '') !== '' ? e((string) $value) : '<span class="hs-none">Not on file</span>' ?></dd></div>
         <?php endforeach; ?>
     </dl>
+    <?php if (($p['on_file'] ?? true) === false): ?>
+        <?= portal_note('The Registrar has no record for you in SMS 2 yet, so these details are not on file. Ask the Registrar to add your record.', 'fa-triangle-exclamation', 'mt-3') ?>
+    <?php else: ?>
     <?= portal_note('Records are kept by the Registrar in SMS 2. Ask the Registrar to correct anything here.', 'fa-circle-info', 'mt-3') ?>
+    <?php endif; ?>
 </section>
 <?php portal_footer();

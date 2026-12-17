@@ -43,39 +43,53 @@ if (!is_array($event) || empty($event['id']) || empty($event['type']) || !preg_m
 }
 
 $db = portal_db();
-$insert = $db->prepare('INSERT IGNORE INTO portal_webhook_events (event_id, event_type, payload) VALUES (?, ?, ?)');
-$insert->execute([(string) $event['id'], (string) $event['type'], $body]);
-if ($insert->rowCount() === 0) {
-    webhook_reply(200, ['ok' => true, 'duplicate' => true]);
-}
+// M13 (Dec 2026 audit): recording the event and writing its notifications is one transaction.
+// If a notification insert fails, the event is not recorded either, SMS 2 retries, and the
+// retry is processed in full instead of being skipped as a duplicate.
+$db->beginTransaction();
+try {
+    $insert = $db->prepare('INSERT IGNORE INTO portal_webhook_events (event_id, event_type, payload) VALUES (?, ?, ?)');
+    $insert->execute([(string) $event['id'], (string) $event['type'], $body]);
+    if ($insert->rowCount() === 0) {
+        $db->commit();
+        webhook_reply(200, ['ok' => true, 'duplicate' => true]);
+    }
 
-// The module that owns this event type (src/modules/*.php) writes the notification text.
-$module = portal_module_for_event((string) $event['type']);
-$message = $module && is_callable($module['message'])
-    ? ($module['message'])((string) $event['type'], is_array($event['data'] ?? null) ? $event['data'] : [])
-    : null;
-[$title, $text] = $message ?? ['SMS 2 update', 'There is an update on your account.'];
+    // The module that owns this event type (src/modules/*.php) writes the notification text.
+    $module = portal_module_for_event((string) $event['type']);
+    $message = $module && is_callable($module['message'])
+        ? ($module['message'])((string) $event['type'], is_array($event['data'] ?? null) ? $event['data'] : [])
+        : null;
+    [$title, $text] = $message ?? ['SMS 2 update', 'There is an update on your account.'];
 
-$studentIds = array_map('strtoupper', array_filter(array_map('strval', $event['subjects']['student_ids'] ?? []), 'strlen'));
-$userIds = array_filter(array_map('intval', $event['subjects']['user_ids'] ?? []));
-if ($userIds) {
-    $in = implode(',', array_fill(0, count($userIds), '?'));
-    $stmt = $db->prepare("SELECT user_id, student_id FROM portal_users WHERE user_id IN ($in)");
-    $stmt->execute(array_values($userIds));
-    foreach ($stmt->fetchAll() as $row) {
-        if ($row['student_id']) {
-            $studentIds[] = strtoupper((string) $row['student_id']);
-            $userIds = array_diff($userIds, [(int) $row['user_id']]);
+    $studentIds = array_map('strtoupper', array_filter(array_map('strval', $event['subjects']['student_ids'] ?? []), 'strlen'));
+    $userIds = array_filter(array_map('intval', $event['subjects']['user_ids'] ?? []));
+    if ($userIds) {
+        $in = implode(',', array_fill(0, count($userIds), '?'));
+        $stmt = $db->prepare("SELECT user_id, student_id FROM portal_users WHERE user_id IN ($in)");
+        $stmt->execute(array_values($userIds));
+        foreach ($stmt->fetchAll() as $row) {
+            if ($row['student_id']) {
+                $studentIds[] = strtoupper((string) $row['student_id']);
+                $userIds = array_diff($userIds, [(int) $row['user_id']]);
+            }
         }
     }
-}
-$note = $db->prepare('INSERT INTO portal_notifications (event_id, user_id, student_id, event_type, title, body) VALUES (?, ?, ?, ?, ?, ?)');
-foreach (array_unique($studentIds) as $sid) {
-    $note->execute([(string) $event['id'], null, $sid, (string) $event['type'], $title, $text]);
-}
-// User ids are only a fallback when an event names no student numbers.
-foreach ($studentIds ? [] : array_unique($userIds) as $uid) {
-    $note->execute([(string) $event['id'], $uid, null, (string) $event['type'], $title, $text]);
+    $note = $db->prepare('INSERT INTO portal_notifications (event_id, user_id, student_id, event_type, title, body) VALUES (?, ?, ?, ?, ?, ?)');
+    foreach (array_unique($studentIds) as $sid) {
+        $note->execute([(string) $event['id'], null, $sid, (string) $event['type'], $title, $text]);
+    }
+    // User ids are only a fallback when an event names no student numbers.
+    foreach ($studentIds ? [] : array_unique($userIds) as $uid) {
+        $note->execute([(string) $event['id'], $uid, null, (string) $event['type'], $title, $text]);
+    }
+    $db->commit();
+} catch (Throwable $e) {
+    if ($db->inTransaction()) {
+        $db->rollBack();
+    }
+    error_log('Webhook ' . $event['id'] . ' not processed: ' . $e->getMessage());
+    webhook_reply(500, ['error' => 'processing_failed']);
 }
 
 webhook_reply(200, ['ok' => true]);

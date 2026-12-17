@@ -1,0 +1,69 @@
+<?php
+/**
+ * Post-defense revisions (included by crad/step.php). Uses $data from GET me/research/revisions:
+ * available, can_upload, message, cycle{id, status, official_result, file_name, uploaded_at}, panel_remarks[], max_mb.
+ * Both servers cap one upload at 16 MB, so the form never offers more than that.
+ */
+$rev = is_array($data) ? $data : null;
+$revMax = min(16, (int) ($rev['max_mb'] ?? 16));
+$cycle = is_array($rev['cycle'] ?? null) ? $rev['cycle'] : null;
+?>
+<section class="portal-card mb-3">
+    <div class="d-flex align-items-center gap-3 mb-3">
+        <span class="sp-ic <?= e($tone) ?>"><i class="fa-solid fa-pen-ruler"></i></span>
+        <div class="flex-grow-1"><div class="small text-muted fw-semibold text-uppercase"><?= $step ? 'Step ' . e((string) $step['no']) : 'Revisions' ?></div><div class="fw-bold fs-5" style="color:var(--ink)">Revisions after the defense</div></div>
+        <?= portal_status_badge($cycle['status'] ?? ($step['status'] ?? null)) ?>
+    </div>
+    <?php if ($rev === null): ?>
+        <?= portal_empty('Your revision status could not be loaded right now. Please refresh the page.') ?>
+    <?php else: ?>
+        <?php if (($rev['message'] ?? '') !== ''): ?>
+            <div class="sp-note mb-3"><i class="fa-solid <?= empty($rev['available']) ? 'fa-lock' : 'fa-circle-info' ?> mt-1"></i><span><?= e((string) $rev['message']) ?></span></div>
+        <?php endif; ?>
+        <?php if ($cycle): ?>
+            <dl class="row small mb-3">
+                <dt class="col-sm-4">Defense result</dt><dd class="col-sm-8"><?= e($cycle['official_result'] !== '' ? $cycle['official_result'] : 'Not on file') ?></dd>
+                <dt class="col-sm-4">Revised file</dt>
+                <dd class="col-sm-8 text-break">
+                    <?php if (($cycle['file_name'] ?? '') !== '' && !empty($cycle['uploaded_at'])): ?>
+                        <a href="crad/file.php?kind=revision&amp;id=<?= e((string) (int) $cycle['id']) ?>"><i class="fa-solid fa-download me-1"></i><?= e($cycle['file_name']) ?></a>
+                        <span class="text-muted">· sent <?= e(portal_date($cycle['uploaded_at'])) ?></span>
+                    <?php else: ?>Not sent yet<?php endif; ?>
+                </dd>
+            </dl>
+        <?php endif; ?>
+        <?php if (!empty($rev['can_upload'])): ?>
+            <form method="post" action="<?= e($self) ?>" enctype="multipart/form-data" data-sp-upload data-max-mb="<?= e((string) $revMax) ?>">
+                <?= portal_csrf_field() ?>
+                <div class="mb-3">
+                    <label class="form-label" for="revision_file">Revised manuscript</label>
+                    <label class="sp-drop d-block" for="revision_file">
+                        <i class="fa-solid fa-cloud-arrow-up d-block"></i>
+                        <b style="color:var(--ink)">Choose your PDF or Word file</b><br>
+                        <span class="small">.pdf, .doc, .docx · up to <?= e((string) $revMax) ?> MB</span><br>
+                        <span class="small fw-semibold" data-file-name>No file selected</span>
+                    </label>
+                    <input class="visually-hidden" type="file" id="revision_file" name="revision_file" accept=".pdf,.doc,.docx" required>
+                </div>
+                <div class="d-flex gap-2 justify-content-end">
+                    <a href="crad/index.php" class="btn btn-soft">Cancel</a>
+                    <button class="btn btn-primary" type="submit"><i class="fa-solid fa-paper-plane me-1"></i>Send revisions</button>
+                </div>
+            </form>
+        <?php endif; ?>
+    <?php endif; ?>
+</section>
+<?php if (!empty($rev['panel_remarks'])): ?>
+    <section class="portal-card">
+        <div class="sp-section-h"><h2>Panel remarks</h2></div>
+        <ul class="list-unstyled mb-0">
+            <?php foreach ($rev['panel_remarks'] as $r): ?>
+                <li class="mb-3">
+                    <div class="fw-semibold" style="color:var(--ink)"><?= e((string) ($r['from'] ?? 'Panel member')) ?> <?= portal_status_badge($r['result'] ?? null) ?></div>
+                    <div class="small text-muted mb-1"><?= e(portal_date($r['at'] ?? null)) ?></div>
+                    <div class="small" style="white-space:pre-line"><?= e((string) ($r['text'] ?? '') !== '' ? (string) $r['text'] : 'No written remarks.') ?></div>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+    </section>
+<?php endif; ?>
