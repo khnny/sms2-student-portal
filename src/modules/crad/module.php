@@ -21,7 +21,9 @@ return [
             ['crad/step.php?do=proposal', 'Title approval', 'fa-file-signature'],
             ['crad/step.php?do=chapters', 'Submit chapters', 'fa-file-arrow-up'],
             ['crad/step.php?do=progress', 'Progress updates', 'fa-chart-line'],
+            ['crad/step.php?do=revisions', 'Revisions after defense', 'fa-pen-to-square'],
             ['crad/step.php?do=manuscript', 'Final manuscript', 'fa-book'],
+            ['crad/step.php?do=repository', 'Repository', 'fa-box-archive'],
         ]],
         ['group' => 'Defense', 'icon' => 'fa-chalkboard-user', 'items' => [
             ['crad/step.php?do=panel', 'Defense application', 'fa-people-group'],
@@ -43,12 +45,16 @@ return [
         'manuscript' => ['label' => 'Final manuscript', 'icon' => 'fa-book'],
         'payment' => ['label' => 'Upload college payment', 'icon' => 'fa-receipt'],
         'clearance' => ['label' => 'Research clearance', 'icon' => 'fa-clipboard-check'],
+        'revisions' => ['label' => 'Revisions after defense', 'icon' => 'fa-pen-to-square'],
+        'repository' => ['label' => 'Research repository', 'icon' => 'fa-box-archive'],
     ],
     // Research-statement step key => portal action key.
     'step_actions' => [
         'group' => 'group', 'assignment' => 'group', 'title' => 'proposal', 'registry' => 'group',
         'chapters' => 'chapters', 'progress' => 'progress', 'defense' => 'panel',
         'manuscript' => 'manuscript', 'clearance' => 'clearance',
+        // Dec 2026 audit (M14, H7): Research 1 clearance, revisions and the repository record.
+        'clearance_r1' => 'clearance', 'revisions' => 'revisions', 'repository' => 'repository',
     ],
     'webhooks' => ['research.', 'submission.', 'defense.', 'clearance.', 'manuscript.'],
     'message' => static function (string $type, array $d): ?array {
@@ -81,7 +87,30 @@ return [
             case 'defense.rescheduled':
                 return [($d['defense_type'] ?? 'Defense') . ' rescheduled', 'Your ' . ($d['defense_type'] ?? 'defense') . ' moved to ' . $when($d['starts_at'] ?? null) . ' at ' . ($d['venue'] ?? 'a venue to be announced') . '.'];
             case 'defense.status_changed':
-                return ['Defense status: ' . ($d['status'] ?? 'updated'), 'Your ' . ($d['defense_type'] ?? 'defense') . ' is now ' . ($d['status'] ?? 'updated') . '.'];
+                return ['Defense status: ' . ($d['status'] ?? 'updated'), 'Your ' . ($d['defense_type'] ?? 'defense') . ' is now ' . ($d['status'] ?? 'updated') . '.'
+                    . (!empty($d['reason']) ? ' Reason: ' . $d['reason'] : '')];
+            case 'defense.result_recorded':
+                $result = (string) ($d['result'] ?? '');
+                $text = [
+                    'APPROVED' => 'The panel approved your ' . ($d['defense_type'] ?? 'defense') . '.',
+                    'APPROVED WITH REVISION' => 'The panel approved your ' . ($d['defense_type'] ?? 'defense') . ' with revisions. Open Revisions after defense to see what to change.',
+                    'FAILED' => 'The panel did not pass your ' . ($d['defense_type'] ?? 'defense') . '. You may apply for a re-defense in Defense application.',
+                ][$result] ?? 'The panel recorded the result of your ' . ($d['defense_type'] ?? 'defense') . '.';
+                return [($d['defense_type'] ?? 'Defense') . ' result: ' . ucwords(strtolower($result)), $text];
+            case 'research.revision_status_changed':
+                return ['Revisions: ' . ($d['status'] ?? 'updated'), [
+                    'Needs Revision' => 'Revisions are needed after your Final Defense. Upload the revised manuscript in Revisions after defense.',
+                    'Under Review' => 'CRAD is checking your revised manuscript.',
+                    'Compliant' => 'Your revisions are complete.',
+                ][$d['status'] ?? ''] ?? 'Your revisions are now ' . ($d['status'] ?? 'updated') . '.'];
+            case 'manuscript.reviewed':
+                return ['Final manuscript reviewed', 'Version ' . ($d['version'] ?? '') . ' of your final manuscript is now ' . ($d['status'] ?? 'reviewed') . '.'];
+            case 'research.coordinator_assigned':
+                return ['Research coordinator assigned', ($d['coordinator'] ?? 'A coordinator') . ' is now the research coordinator of group ' . ($d['group_number'] ?? '') . '.'];
+            case 'research.assignment_declined':
+                return ['Assignment declined', 'Your coordinator or adviser assignment was declined. The Department Head will assign again.'];
+            case 'research.publication_recorded':
+                return ['Research repository: ' . ($d['status'] ?? 'updated'), 'Your research "' . ($d['title'] ?? '') . '" is recorded in the repository as ' . ($d['status'] ?? 'updated') . '.'];
             case 'clearance.status_changed':
                 $what = ($d['kind'] ?? '') === 'payment' ? 'payment' : 'research clearance';
                 return [ucfirst($what) . ': ' . ($d['status'] ?? 'updated'), 'Your ' . $what . ' (' . str_replace('_', ' ', (string) ($d['stage'] ?? '')) . ') is now ' . ($d['status'] ?? 'updated') . '.'];

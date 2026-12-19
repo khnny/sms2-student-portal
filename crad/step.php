@@ -25,6 +25,7 @@ $endpoints = [
     'group' => 'me/research/group', 'proposal' => 'me/research/title', 'chapters' => 'me/research/chapters',
     'progress' => 'me/research/progress', 'panel' => 'me/research/panel', 'manuscript' => 'me/research/manuscript',
     'payment' => 'me/research/payment', 'clearance' => 'me/research/clearance-form',
+    'revisions' => 'me/research/revisions', 'repository' => 'me/research/publication',
 ];
 $images = ['png', 'jpg', 'jpeg'];
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($endpoints[$do])) {
@@ -98,6 +99,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($endpoints[$do])) {
             $form = ['id' => (string) (int) ($_POST['id'] ?? 0)];
             $file = ['clearance_file', portal_upload_from_request('clearance_file', 10, $images)];
             break;
+        case 'revisions':
+            $file = ['revision_file', portal_upload_from_request('revision_file', 16, ['pdf', 'doc', 'docx'])];
+            break;
+        case 'repository':
+            portal_redirect(portal_url($self)); // read-only step
     }
     if ($file !== null) {
         if (is_string($file[1])) {
@@ -125,8 +131,10 @@ $statement = portal_api('me/research/statement');
 $step = null;
 foreach (($statement['steps'] ?? []) as $s) {
     if (portal_step_for_key((string) $s['key']) === $do) {
-        $step = $s;
-        break;
+        // Research 1 and Research 2 clearance share this page: show the first one not done yet.
+        if ($step === null || (($step['state'] ?? '') === 'done' && ($s['state'] ?? '') !== 'locked')) {
+            $step = $s;
+        }
     }
 }
 $data = isset($endpoints[$do]) && empty($action['path']) ? portal_api($endpoints[$do]) : null;

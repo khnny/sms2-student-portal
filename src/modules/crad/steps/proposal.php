@@ -24,6 +24,9 @@ $titleApproved = $sub && strcasecmp((string) $sub['crad_status'], 'Approved') ==
                 <div><dt>Sent</dt><dd><?= e(portal_date($sub['sent_at'], 'M j, Y g:i A')) ?></dd></div>
             <?php endif; ?>
         </dl>
+        <?php if (!empty($data['rejection']) && is_array($data['rejection'])): $rj = $data['rejection']; $rjBy = ['crad' => 'CRAD', 'coordinator' => 'the Research Coordinator', 'adviser' => 'your adviser'][$rj['by'] ?? ''] ?? 'a reviewer'; ?>
+            <?= portal_note('The title was rejected by ' . $rjBy . (!empty($rj['at']) ? ' on ' . portal_date($rj['at']) : '') . '.' . ((string) ($rj['remarks'] ?? '') !== '' ? ' Their remarks are below.' : ''), 'fa-circle-xmark', 'mb-2') ?>
+        <?php endif; ?>
         <?php foreach (['adviser_remarks' => 'Adviser', 'coordinator_remarks' => 'Coordinator'] as $k => $who): if (!empty($sub[$k])): ?>
             <?= portal_note($who . ': ' . $sub[$k], 'fa-comment', 'mb-2') ?>
         <?php endif; endforeach; ?>
@@ -36,6 +39,7 @@ $titleApproved = $sub && strcasecmp((string) $sub['crad_status'], 'Approved') ==
             <?php endif; ?>
         <?php else: ?>
             <?php if (!empty($data['is_resubmit'])): ?><?= portal_note('Your form was returned. Fix it below and send it again.', 'fa-rotate-left', 'mb-3') ?><?php endif; ?>
+            <?php if (!empty($data['is_new_after_rejection'])): ?><?= portal_note('This is a new title approval form. The rejected one stays on record in SMS 2; your adviser, the coordinator and CRAD review the new one from the start.', 'fa-file-circle-plus', 'mb-3') ?><?php endif; ?>
             <form method="post" action="<?= e($self) ?>" class="mt-2">
                 <?= portal_csrf_field() ?>
                 <div class="mb-3">

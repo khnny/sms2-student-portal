@@ -58,7 +58,7 @@ function portal_home_summary(array $user, ?array $me, ?array $research, array $a
     $val = static fn(string $k): string => trim((string) ($p[$k] ?? $fallback[$k] ?? ''));
     $name = $val('name') !== '' ? $val('name') : (string) ($user['name'] ?? 'Student');
     $studentId = $val('student_id') !== '' ? $val('student_id') : (string) ($user['student_id'] ?? '');
-    $dash = static fn(string $v): string => $v !== '' ? e($v) : '<span class="hs-none">Not set</span>';
+    $dash = static fn(string $v): string => $v !== '' ? e($v) : '<span class="hs-none">Not on file</span>';
     $adviser = trim((string) ($research['group']['adviser'] ?? $fallback['adviser'] ?? ''));
     $group = trim((string) ($research['group']['group_number'] ?? ''));
 
