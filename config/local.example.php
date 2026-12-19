@@ -16,6 +16,11 @@ define('PORTAL_DB_PASS', '');
 // Minutes with no activity before a student is signed out (default 30)
 // define('PORTAL_SESSION_IDLE_MINUTES', '30');
 
+// Proxy allowed to set X-Forwarded-For (IPs or CIDR, comma-separated); empty = old behaviour
+// define('PORTAL_TRUSTED_PROXIES', '10.0.0.0/8');
+// Days a cached SMS 2 answer is kept (default 14)
+// define('PORTAL_CACHE_DAYS', '14');
+
 // HostForge example
 // define('PORTAL_SMS2_URL', 'https://sms2.your-domain.com');
 // define('PORTAL_PUBLIC_URL', 'https://portal.your-domain.com');

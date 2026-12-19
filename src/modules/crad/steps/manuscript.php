@@ -41,7 +41,7 @@
         <div class="table-responsive"><table class="table table-sm align-middle mb-0">
             <thead><tr><th>Version</th><th>File</th><th>Status</th><th>Sent</th></tr></thead>
             <tbody><?php foreach ($manuscript['submissions'] as $m): ?>
-                <tr><td>v<?= e((string) $m['version']) ?></td><td class="text-break"><?= e($m['file_name']) ?></td><td><?= portal_status_badge($m['status']) ?></td><td><?= e(portal_date($m['submitted_at'])) ?></td></tr>
+                <tr><td>v<?= e((string) $m['version']) ?></td><td class="text-break"><?php if (!empty($m['id'])): ?><a href="crad/file.php?kind=manuscript&amp;id=<?= e((string) (int) $m['id']) ?>"><i class="fa-solid fa-download me-1"></i><?= e($m['file_name']) ?></a><?php else: ?><?= e($m['file_name']) ?><?php endif; ?></td><td><?= portal_status_badge($m['status']) ?></td><td><?= e(portal_date($m['submitted_at'])) ?></td></tr>
             <?php endforeach; ?></tbody>
         </table></div>
     </section>

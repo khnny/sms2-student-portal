@@ -88,3 +88,17 @@ $canAny = $current !== null;
         </form>
     <?php endif; ?>
 </section>
+<?php
+// M12 (Dec 2026 audit): the latest file of each chapter, downloaded through the portal (crad/file.php).
+$sentFiles = array_values(array_filter($stepper, static fn(array $c): bool => !empty($c['latest']['id'])));
+?>
+<?php if ($sentFiles): ?>
+    <section class="portal-card mt-3">
+        <div class="sp-section-h"><h2>Your latest files</h2></div>
+        <ul class="list-unstyled mb-0 small">
+            <?php foreach ($sentFiles as $c): ?>
+                <li class="mb-1"><a href="crad/file.php?kind=chapter&amp;id=<?= e((string) (int) $c['latest']['id']) ?>"><i class="fa-solid fa-download me-1"></i><?= e($c['label'] . ', version ' . $c['latest']['version']) ?></a> <?= portal_status_badge($c['latest']['status'] ?? null) ?></li>
+            <?php endforeach; ?>
+        </ul>
+    </section>
+<?php endif; ?>

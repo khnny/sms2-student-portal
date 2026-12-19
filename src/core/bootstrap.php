@@ -204,21 +204,62 @@ function portal_complete_login(array $tokens): void
     } catch (Throwable $e) {
         error_log('Portal user upsert failed: ' . $e->getMessage());
     }
+    portal_cache_purge(); // L4: old cached answers of every student
 }
 
 /**
  * The visitor's IP, sent to SMS 2 so its login throttle counts each student separately.
- * Behind the hosting proxy the last X-Forwarded-For entry is the one the proxy added.
+ * M7 (Dec 2026 audit): X-Forwarded-For is used only when the request comes from a trusted
+ * proxy (PORTAL_TRUSTED_PROXIES). The entry PORTAL_PROXY_HOPS from the right is the one the
+ * outermost trusted proxy added. With no trusted proxies configured the last entry is used,
+ * as before, so an unconfigured server keeps working.
  */
 function portal_client_ip(): string
 {
-    $forwarded = array_filter(array_map('trim', explode(',', (string) ($_SERVER['HTTP_X_FORWARDED_FOR'] ?? ''))));
-    $candidate = $forwarded ? (string) end($forwarded) : '';
-    if ($candidate !== '' && filter_var($candidate, FILTER_VALIDATE_IP)) {
-        return $candidate;
-    }
     $remote = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
-    return filter_var($remote, FILTER_VALIDATE_IP) ? $remote : '';
+    $remote = filter_var($remote, FILTER_VALIDATE_IP) ? $remote : '';
+    $forwarded = array_values(array_filter(array_map('trim', explode(',', (string) ($_SERVER['HTTP_X_FORWARDED_FOR'] ?? '')))));
+    if ($forwarded === []) {
+        return $remote;
+    }
+    $trusted = array_values(array_filter(array_map('trim', explode(',', (string) PORTAL_TRUSTED_PROXIES))));
+    if ($trusted === []) {
+        $candidate = (string) end($forwarded);
+        return filter_var($candidate, FILTER_VALIDATE_IP) ? $candidate : $remote;
+    }
+    if ($remote === '' || !portal_ip_in_list($remote, $trusted)) {
+        return $remote; // not from our proxy: the header could be forged
+    }
+    $hops = max(1, min(5, (int) PORTAL_PROXY_HOPS));
+    $index = count($forwarded) - $hops;
+    $candidate = $index >= 0 ? $forwarded[$index] : $forwarded[0];
+    return filter_var($candidate, FILTER_VALIDATE_IP) ? $candidate : $remote;
+}
+
+/** True when $ip matches one of the IPs or CIDR ranges in $list (IPv4 and IPv6). */
+function portal_ip_in_list(string $ip, array $list): bool
+{
+    $bin = @inet_pton($ip);
+    if ($bin === false) {
+        return false;
+    }
+    foreach ($list as $entry) {
+        [$net, $bits] = array_pad(explode('/', $entry, 2), 2, null);
+        $netBin = @inet_pton((string) $net);
+        if ($netBin === false || strlen($netBin) !== strlen($bin)) {
+            continue;
+        }
+        $bits = $bits === null ? strlen($bin) * 8 : max(0, min(strlen($bin) * 8, (int) $bits));
+        $bytes = intdiv($bits, 8);
+        if (substr($bin, 0, $bytes) !== substr($netBin, 0, $bytes)) {
+            continue;
+        }
+        $rest = $bits % 8;
+        if ($rest === 0 || ((ord($bin[$bytes]) ^ ord($netBin[$bytes])) & (0xFF << (8 - $rest)) & 0xFF) === 0) {
+            return true;
+        }
+    }
+    return false;
 }
 
 /** Signed in and active within the idle limit. Every call counts as activity. */
@@ -292,6 +333,10 @@ function portal_after_login_url(): string
 
 function portal_end_session(): void
 {
+    $uid = (int) ($_SESSION['user']['id'] ?? 0);
+    if ($uid > 0) {
+        portal_cache_purge($uid); // L4: nothing of this student stays after sign-out
+    }
     $_SESSION = [];
     if (ini_get('session.use_cookies')) {
         $p = session_get_cookie_params();
@@ -310,10 +355,13 @@ function portal_access_token(): ?string
     if ((int) $tokens['expires_at'] - 30 > time()) {
         return (string) $tokens['access'];
     }
-    $res = portal_http('POST', PORTAL_API_URL . '/auth/token', [portal_client_auth_header()], [
-        'grant_type' => 'refresh_token',
-        'refresh_token' => (string) $tokens['refresh'],
-    ]);
+    $refreshForm = ['grant_type' => 'refresh_token', 'refresh_token' => (string) $tokens['refresh']];
+    $res = portal_http('POST', PORTAL_API_URL . '/auth/token', [portal_client_auth_header()], $refreshForm);
+    if ($res['status'] === 0) {
+        // M6 (Dec 2026 audit): the answer may have been lost after SMS 2 rotated the token.
+        // SMS 2 accepts one retry of the same token for 30 seconds, so retry once now.
+        $res = portal_http('POST', PORTAL_API_URL . '/auth/token', [portal_client_auth_header()], $refreshForm);
+    }
     if ($res['status'] === 0 || $res['status'] >= 500) {
         // SMS 2 is down: keep the student signed in so the last known status can still be shown.
         return (string) $tokens['access'];
@@ -391,20 +439,30 @@ function portal_api(string $path, string $method = 'GET', ?array $form = null)
  * Raw (non-JSON) GET from the SMS 2 API as the signed-in student, e.g. an announcement image.
  * Never redirects: returns null when signed out, SMS 2 is down, or the answer is not a 200 within $maxBytes.
  *
- * @return array{body: string, type: string}|null
+ * $accept is the Accept header (images by default; a document download passes its own).
+ * Also returns the file name from Content-Disposition when SMS 2 sends one.
+ *
+ * @return array{body: string, type: string, name: string}|null
  */
-function portal_api_raw(string $path, int $maxBytes): ?array
+function portal_api_raw(string $path, int $maxBytes, string $accept = 'image/png, image/jpeg, image/webp'): ?array
 {
     $token = portal_logged_in() ? portal_access_token() : null;
     if ($token === null) {
         return null;
     }
+    $name = '';
     $ch = curl_init(PORTAL_API_URL . '/' . ltrim($path, '/'));
     curl_setopt_array($ch, [
         CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_HTTPHEADER => ['Accept: image/png, image/jpeg, image/webp', 'Authorization: Bearer ' . $token],
+        CURLOPT_HTTPHEADER => ['Accept: ' . $accept, 'Authorization: Bearer ' . $token],
+        CURLOPT_HEADERFUNCTION => static function ($ch, string $line) use (&$name): int {
+            if (stripos($line, 'content-disposition:') === 0 && preg_match('/filename="?([^";\r\n]+)"?/i', $line, $m) === 1) {
+                $name = trim($m[1]);
+            }
+            return strlen($line);
+        },
         CURLOPT_CONNECTTIMEOUT => 5,
-        CURLOPT_TIMEOUT => 20,
+        CURLOPT_TIMEOUT => $maxBytes > 5 * 1024 * 1024 ? 90 : 20, // documents are larger than banners
         CURLOPT_FOLLOWLOCATION => false,
         CURLOPT_MAXFILESIZE => $maxBytes,
     ]);
@@ -415,7 +473,7 @@ function portal_api_raw(string $path, int $maxBytes): ?array
     if ($status !== 200 || !is_string($raw) || $raw === '' || strlen($raw) > $maxBytes) {
         return null;
     }
-    return ['body' => $raw, 'type' => $type];
+    return ['body' => $raw, 'type' => $type, 'name' => $name];
 }
 
 /* -------------------------------------------------------- last known status */
@@ -440,6 +498,24 @@ function portal_cache_put(string $path, $data): void
     }
 }
 
+/**
+ * L4 (Dec 2026 audit): the cache holds personal data. Remove one student's rows (sign-out)
+ * and rows older than PORTAL_CACHE_DAYS for everyone.
+ */
+function portal_cache_purge(?int $userId = null): void
+{
+    try {
+        $db = portal_db();
+        if ($userId !== null && $userId > 0) {
+            $db->prepare('DELETE FROM portal_api_cache WHERE user_id = ?')->execute([$userId]);
+        }
+        $days = max(1, min(90, (int) PORTAL_CACHE_DAYS));
+        $db->exec('DELETE FROM portal_api_cache WHERE fetched_at < NOW() - INTERVAL ' . $days . ' DAY');
+    } catch (Throwable $e) {
+        error_log('Portal cache purge failed: ' . $e->getMessage());
+    }
+}
+
 /** @return array{data: mixed, at: int}|null */
 function portal_cache_get(string $path): ?array
 {
@@ -448,7 +524,7 @@ function portal_cache_get(string $path): ?array
         return null;
     }
     try {
-        $stmt = portal_db()->prepare('SELECT body, fetched_at FROM portal_api_cache WHERE user_id = ? AND path = ?');
+        $stmt = portal_db()->prepare('SELECT body, fetched_at FROM portal_api_cache WHERE user_id = ? AND path = ? AND fetched_at >= NOW() - INTERVAL ' . max(1, min(90, (int) PORTAL_CACHE_DAYS)) . ' DAY');
         $stmt->execute([$uid, mb_substr($path, 0, 190)]);
         $row = $stmt->fetch();
     } catch (Throwable $e) {

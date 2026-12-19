@@ -32,7 +32,7 @@ if (is_array($app)) {
         <?= portal_note($data['message'] ?? 'Not available yet.', 'fa-lock') ?>
     <?php else: ?>
         <dl class="sp-facts">
-            <div><dt>Reference</dt><dd><?= e($app['ref']) ?></dd></div>
+            <div><dt>Reference</dt><dd><?= ($app['ref'] ?? '') !== '' ? e($app['ref']) : 'Given when you first save' ?></dd></div>
             <?php if ($defenseLabel !== ''): ?><div><dt>Defense</dt><dd><?= e($defenseLabel) ?></dd></div><?php endif; ?>
             <div><dt>Status</dt><dd><?= portal_status_badge($app['status_label']) ?></dd></div>
         </dl>
