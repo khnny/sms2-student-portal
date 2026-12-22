@@ -1,0 +1,94 @@
+/*
+ * Buttons ("Bilog"): pill-shaped, with a glow in the button's own colour and the icon in
+ * its own circle on the right. Same look as assets/css/buttons.css in the SMS 2 repo: change
+ * both together. The login page keeps its own buttons (no .sms-app there).
+ * Icons go first in the markup; CSS moves the circle to the right.
+ */
+
+/* ---- Colours ------------------------------------------------------------ */
+body.sms-app {
+    --btn-blue: #1d5fd1;   --btn-blue-hover: #1a56bf;   --btn-blue-glow: rgba(29, 95, 209, .34);
+    /* White buttons: hover tint, icon circle, text */
+    --btn-plain: #ffffff;  --btn-plain-line: #d9e3ef;   --btn-plain-glow: rgba(23, 71, 127, .14);
+    --btn-plain-tint: #f5f9fe;   --btn-plain-chip: #e4eefa;   --btn-plain-ink: #17477f;
+    --btn-off: #e5eaf0;    --btn-off-ink: #566176;      --btn-off-chip: #ffffff;
+    --btn-ring: #1d5fd1;
+}
+[data-theme="dark"] body.sms-app {
+    --btn-blue: #2563eb;   --btn-blue-hover: #1f58d6;   --btn-blue-glow: rgba(37, 99, 235, .38);
+    --btn-plain: #1c2947;  --btn-plain-line: #3b4c74;   --btn-plain-glow: rgba(0, 0, 0, .32);
+    --btn-plain-tint: #243459;   --btn-plain-chip: #31446f;   --btn-plain-ink: #dbeafe;
+    --btn-off: #26324c;    --btn-off-ink: #9fb0c8;      --btn-off-chip: #1a2540;
+    --btn-ring: #93c5fd;
+}
+
+/* ---- Which button gets which colours ------------------------------------ */
+body.sms-app :is(.btn-soft, .btn-outline-primary, .btn-outline-secondary, .rh-btn) {
+    --b: var(--btn-plain); --b-hover: var(--btn-plain-tint); --b-glow: var(--btn-plain-glow); --b-ink: var(--btn-plain-ink);
+    --b-line: var(--btn-plain-line); --b-chip: var(--btn-plain-chip); --b-chip-ink: var(--btn-plain-ink);
+}
+body.sms-app :is(.btn-primary, .rh-btn--solid) {
+    --b: var(--btn-blue); --b-hover: var(--btn-blue-hover); --b-glow: var(--btn-blue-glow); --b-ink: #fff;
+    --b-line: transparent; --b-chip: #fff; --b-chip-ink: var(--btn-blue);
+}
+
+/* ---- The shape ---------------------------------------------------------- */
+body.sms-app :is(.btn-primary, .btn-soft, .btn-outline-primary, .btn-outline-secondary, .rh-btn) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: var(--b-h, 44px);
+    padding: 4px var(--b-pad, 20px);
+    background: var(--b-now, var(--b));
+    border: 1px solid var(--b-line-now, var(--b-line));
+    border-radius: 999px;
+    color: var(--b-ink-now, var(--b-ink));
+    box-shadow: var(--b-shadow, 0 5px 14px) var(--b-glow-now, var(--b-glow));
+    transform: var(--b-move, none);
+    filter: none;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    text-decoration: none;
+    transition: transform .14s ease, box-shadow .14s ease, background-color .14s ease;
+}
+body.sms-app :is(.btn-primary, .btn-soft, .btn-outline-primary, .btn-outline-secondary, .rh-btn) > :is(.fa-solid, .fa-regular) {
+    order: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 var(--b-dot, 32px);
+    width: var(--b-dot, 32px);
+    height: var(--b-dot, 32px);
+    margin: 0 calc(5px - var(--b-pad, 20px)) 0 0 !important; /* over Bootstrap's me-1 */
+    border-radius: 50%;
+    background: var(--b-chip-now, var(--b-chip));
+    color: var(--b-chip-ink-now, var(--b-chip-ink));
+    font-size: var(--b-glyph, 14px);
+}
+body.sms-app :is(.btn-sm, .rh-btn) {
+    --b-h: 36px; --b-pad: 15px; --b-dot: 26px; --b-glyph: 12px; --b-shadow: 0 3px 9px;
+}
+/* Long labels may wrap on phones, and small buttons grow to a full touch target. */
+@media (max-width: 575.98px) {
+    body.sms-app :is(.btn-primary, .btn-soft, .btn-outline-primary, .btn-outline-secondary, .rh-btn) { white-space: normal; }
+    body.sms-app :is(.btn-sm, .rh-btn) { --b-h: 44px; --b-dot: 32px; }
+}
+
+/* ---- States ------------------------------------------------------------- */
+@media (hover: hover) {
+    body.sms-app :is(a, button):hover { --b-now: var(--b-hover); --b-move: translateY(-2px); --b-shadow: 0 9px 20px; }
+}
+body.sms-app :is(a, button):active { --b-now: var(--b-hover); --b-move: scale(.97); --b-shadow: 0 2px 5px; }
+body.sms-app :is(a, button):is(:disabled, .disabled, [aria-disabled="true"]) {
+    --b-now: var(--btn-off); --b-ink-now: var(--btn-off-ink); --b-line-now: transparent; --b-glow-now: transparent;
+    --b-chip-now: var(--btn-off-chip); --b-chip-ink-now: var(--btn-off-ink); --b-move: none;
+}
+body.sms-app .btn:is(:disabled, .disabled) { opacity: 1; }
+body.sms-app :is(.btn-primary, .btn-soft, .btn-outline-primary, .btn-outline-secondary, .rh-btn):focus-visible { outline: 3px solid var(--btn-ring); outline-offset: 3px; }
+
+@media (prefers-reduced-motion: reduce) {
+    body.sms-app :is(a, button) { --b-move: none !important; }
+    body.sms-app :is(.btn-primary, .btn-soft, .btn-outline-primary, .btn-outline-secondary, .rh-btn) { transition: none; }
+}
