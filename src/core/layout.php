@@ -49,9 +49,6 @@ function portal_header(string $title, string $active, array $user, string $lead 
     <link rel="stylesheet" href="assets/vendor/bootstrap/bootstrap.min.css">
     <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="assets/vendor/fonts/inter.css">
-    <link rel="stylesheet" href="assets/css/portal.css?v=12">
-    <link rel="stylesheet" href="assets/css/buttons.css?v=1">
-    <?php if (portal_new_design()): ?><link rel="stylesheet" href="assets/css/daan.css?v=1"><?php endif; ?>
 
 </head>
 <body class="sms-app" data-sp-idle="<?= e((string) portal_idle_seconds()) ?>" data-sp-user="<?= e((string) $user['id']) ?>" data-sp-page="<?= e(portal_current_page()) ?>" data-sp-csrf="<?= e(portal_csrf_token()) ?>">
