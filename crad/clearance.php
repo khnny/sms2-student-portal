@@ -29,18 +29,18 @@ portal_header('Clearance & payment', 'crad/clearance.php', $user, 'Your college 
         <section class="portal-card h-100">
             <div class="sp-card-head">
                 <span class="sp-ic rose"><i class="fa-solid fa-receipt"></i></span>
-                <div><h2>College payment</h2><p>Proof of payment you uploaded for each stage</p></div>
-                <a class="btn btn-sm btn-soft" href="crad/step.php?do=payment">Upload payment</a>
+                <div><h2>College payment</h2><p>Status of the college payment for each stage</p></div>
+                <a class="btn btn-sm btn-soft" href="crad/step.php?do=payment">View payment</a>
             </div>
             <?php if ($data['payments']): ?>
-                <div class="sp-table-wrap"><table class="table table-sm align-middle"><thead><tr><th>Stage</th><th>OR number</th><th>Uploaded</th><th>Status</th></tr></thead><tbody>
+                <div class="sp-table-wrap"><table class="table table-sm align-middle"><thead><tr><th>Stage</th><th>OR number</th><th>Date</th><th>Status</th></tr></thead><tbody>
                 <?php foreach ($data['payments'] as $p): ?>
                     <tr><td class="fw-semibold"><?= e($stage($p['stage'])) ?></td><td><?= e($p['or_number'] ?: '—') ?></td><td><?= e(portal_date($p['uploaded_at'])) ?></td><td><?= portal_status_badge($p['status']) ?></td></tr>
                     <?php if (!empty($p['remarks'])): ?><tr><td colspan="4" class="small text-muted" style="white-space:normal"><i class="fa-regular fa-comment me-1"></i><?= e($p['remarks']) ?></td></tr><?php endif; ?>
                 <?php endforeach; ?>
                 </tbody></table></div>
             <?php else: ?>
-                <?= portal_empty('No payment uploaded yet.') ?>
+                <?= portal_empty('No payment on record yet.') ?>
             <?php endif; ?>
         </section>
     </div>

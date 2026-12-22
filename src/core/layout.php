@@ -166,7 +166,7 @@ function portal_status_badge(?string $status): string
 {
     $s = strtolower((string) $status);
     $class = 'text-bg-secondary';
-    if (preg_match('/approved|accepted|completed|cleared|confirmed|paid|done/', $s)) {
+    if (preg_match('/approved|accepted|completed|cleared|confirmed|(?<!un)paid|done/', $s)) {
         $class = 'text-bg-success';
     } elseif (preg_match('/reject|returned|revision|failed|cancel/', $s)) {
         $class = 'text-bg-danger';
