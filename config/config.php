@@ -67,5 +67,7 @@ defined('PORTAL_PROXY_HOPS') || define('PORTAL_PROXY_HOPS', portal_env('PORTAL_P
 // L4: days a cached SMS 2 answer (personal data) is kept in portal_api_cache (1 to 90).
 defined('PORTAL_CACHE_DAYS') || define('PORTAL_CACHE_DAYS', portal_env('PORTAL_CACHE_DAYS', '14'));
 
+// The new look of the signed-in pages (assets/css/daan.css). Set to 0 to bring back the earlier look.
+defined('PORTAL_NEW_DESIGN') || define('PORTAL_NEW_DESIGN', portal_env('PORTAL_NEW_DESIGN', '1'));
 defined('PORTAL_APP_NAME') || define('PORTAL_APP_NAME', 'BCP Student Portal');
 date_default_timezone_set(portal_env('PORTAL_TIMEZONE', 'Asia/Manila'));

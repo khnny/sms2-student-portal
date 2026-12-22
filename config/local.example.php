@@ -20,6 +20,8 @@ define('PORTAL_DB_PASS', '');
 // define('PORTAL_TRUSTED_PROXIES', '10.0.0.0/8');
 // Days a cached SMS 2 answer is kept (default 14)
 // define('PORTAL_CACHE_DAYS', '14');
+// Bring back the look the portal had before the redesign (default 1 = new design)
+// define('PORTAL_NEW_DESIGN', '0');
 
 // HostForge example
 // define('PORTAL_SMS2_URL', 'https://sms2.your-domain.com');
