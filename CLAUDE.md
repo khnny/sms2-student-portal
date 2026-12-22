@@ -66,6 +66,7 @@ After clearance the work is archived in the repository / publications. A separat
 - `login.php`, `logout.php`, `callback.php`, `open.php`, `profile.php`, `webhook.php`, `announcement-image.php`: shared pages and endpoints.
 - `index.php` is the Announcement Bulletin (home after sign-in); `dashboard.php` is the Dashboard; `notifications.php`.
 - `src/core/bootstrap.php`: session, `portal_api()` (Bearer call to SMS 2, caches GETs), `portal_api_raw()`, tokens, portal DB. `src/core/layout.php`: header, sidebar, badges, notes, file picker, the "File too big?" guide. `src/core/home-summary.php`: Dashboard profile, adviser and section, announcement banner. `src/core/modules.php`: module registry.
+- `errors/page.php` + `src/core/error-page.php`: branded error pages and crash handling (`PORTAL_DEBUG=1` shows PHP errors locally).
 - `src/modules/<key>/module.php` is each module's contract (sidebar, actions, webhook events, notification text). CRAD is live; Registrar, Payment and Accreditation are stubs with `enabled => false`. Pages of a module live in `<key>/` (for CRAD: `crad/`), start with `require_once __DIR__ . '/../src/core/bootstrap.php';` and use links relative to the portal root (the layout sets `<base href>`).
 - `assets/css/portal.css` (bump the `?v=` in `login.php` and `src/core/layout.php` when it changes), `assets/js/`, `database/portal_db.sql`, `Dockerfile`, `.github/workflows/ci.yml`.
 - The login page copies the SMS 2 login look (same card, font stack, overlay and button). Keep it that way when either changes.

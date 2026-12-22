@@ -30,6 +30,7 @@ Student browser ──> Student Portal (PHP, own DB: tokens in session, webhook 
 - **Student actions:** every CRAD student step (group, title, chapters 1-3, progress, defense application, final manuscript, payment, signed clearance) is done in the portal through `me/research/*`. Reviewers (CRAD officers, advisers, coordinators, panels, Admin) stay in SMS 2.
 - **Webhooks:** `includes/webhooks.php` detects CRAD changes, queues them in an outbox and POSTs signed events (`X-SMS2-Signature: sha256=HMAC(timestamp.body)`) to each client's webhook URL. Retries after 1, 5, 15, 60 min. Triggered every minute by cron-job.org calling `POST /api/v1/index.php/internal/webhooks/run` with header `X-Cron-Token`. Portal receiver: `webhook.php`.
 - **SMS 2 down:** the portal shows the last saved API data (`portal_api_cache`) with a banner. Uploads are not queued.
+- **Error pages:** `errors/page.php` (Apache 403/404, set in `.htaccess`) and `src/core/error-page.php` (crashes, plain-text denials, expired forms) share one branded page. Crash details go only to the server log with a 6-character reference that the page also shows; search the log for it. `PORTAL_DEBUG=1` shows PHP errors on a developer machine; never set it on live.
 - Full contract: `docs/INTEGRATION-API.md` in the SMS 2 repo.
 
 ### Per-module API keys and scopes

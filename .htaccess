@@ -1,3 +1,9 @@
+# Branded error pages (errors/page.php). PORTAL_BASE is empty at the web root (live) and is the folder
+# name in a local XAMPP copy, e.g. /sms2-student-portal-v2.
+SetEnvIf Request_URI "^(/sms2[-_][A-Za-z0-9._-]+)/" PORTAL_BASE=$1
+ErrorDocument 403 "/%{env:PORTAL_BASE}/errors/page.php"
+ErrorDocument 404 "/%{env:PORTAL_BASE}/errors/page.php"
+
 Options -Indexes
 <IfModule mod_rewrite.c>
     RewriteEngine On

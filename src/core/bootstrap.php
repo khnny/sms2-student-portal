@@ -7,6 +7,9 @@
  */
 declare(strict_types=1);
 
+// First, so a crash anywhere below shows the error page and never a file path or stack trace.
+require_once __DIR__ . '/error-page.php';
+portal_error_install_handlers();
 require_once __DIR__ . '/../../config/config.php';
 require_once __DIR__ . '/modules.php';
 
