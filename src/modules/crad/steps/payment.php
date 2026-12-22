@@ -1,12 +1,17 @@
 <?php
-/** College payment upload (included by crad/step.php). Uses $data from GET me/research/payment. */
+/**
+ * College payment (included by crad/step.php). Uses $data from GET me/research/payment. When "source" is "pms" the
+ * fees come from the Payment Management System and there is nothing to upload; otherwise the student uploads a receipt.
+ */
 ?>
 <section class="portal-card">
-    <?= portal_step_head('fa-receipt', 'Upload college payment', $tone, $step, 'Payment') ?>
+    <?= portal_step_head('fa-receipt', 'College payment', $tone, $step, 'Payment') ?>
     <?php if (!is_array($data)): ?>
         <?= portal_empty('Your payments could not be loaded right now. Please refresh the page.') ?>
     <?php elseif (empty($data['available'])): ?>
         <?= portal_note($data['message'], 'fa-lock') ?>
+    <?php elseif (($data['source'] ?? '') === 'pms'): ?>
+        <?php require __DIR__ . '/payment-pms.php'; ?>
     <?php else: ?>
         <?php foreach ($data['stages'] as $p): ?>
             <div class="border rounded-3 p-3 mb-3">
