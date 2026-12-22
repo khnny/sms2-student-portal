@@ -9,6 +9,8 @@ RUN apt-get update \
     && sed -i 's/AllowOverride None/AllowOverride All/g' /etc/apache2/apache2.conf \
     # PHP's default upload limit is 2 MB; the portal forwards uploads of up to 15 MB to SMS 2 (same limits as SMS 2)
     && printf '%s\n' 'upload_max_filesize=16M' 'post_max_size=20M' > /usr/local/etc/php/conf.d/uploads.ini \
+    # Errors go to the container log, never to visitors (they see errors/page.php)
+    && printf '%s\n' 'display_errors=Off' 'display_startup_errors=Off' 'log_errors=On' 'expose_php=Off' 'zend.exception_ignore_args=On' > /usr/local/etc/php/conf.d/errors.ini \
     && rm -rf /var/lib/apt/lists/*
 
 COPY . /var/www/html/

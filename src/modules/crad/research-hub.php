@@ -393,7 +393,7 @@ function smsRenderResearchHub(array $st, string $baseUrl, ?callable $actionHref 
                     <h2><?= smsRsEsc(smsHubTitle($next)) ?></h2>
                     <p><?= smsRsEsc(str_ends_with((string) ($s['next_text'] ?? ''), 'this is your next step.') || empty($s['next_text']) ? $next['summary'] : $s['next_text']) ?></p>
                     <?php if (!empty($next['action'])): ?>
-                        <button type="button" class="rh-btn rh-btn--solid"<?= $actionAttrs($next) ?>><?= smsRsEsc($next['action']['label']) ?> →</button>
+                        <button type="button" class="rh-btn rh-btn--solid"<?= $actionAttrs($next) ?>><i class="fa-solid fa-arrow-right" aria-hidden="true"></i><?= smsRsEsc($next['action']['label']) ?></button>
                     <?php else: ?>
                         <button type="button" class="rh-btn" data-rh-open="details" data-rh-step="<?= smsRsEsc($next['key']) ?>">See details</button>
                     <?php endif; ?>
@@ -451,7 +451,7 @@ function smsRenderResearchHub(array $st, string $baseUrl, ?callable $actionHref 
             <footer class="rh-card-foot">
                 <button type="button" class="rh-link" data-rh-open="details" data-rh-step="<?= smsRsEsc($step['key']) ?>">Details</button>
                 <?php if (!empty($step['action']) && $hs !== 'locked'): ?>
-                    <button type="button" class="rh-btn<?= $hs === 'action' ? ' rh-btn--solid' : '' ?>"<?= $actionAttrs($step) ?>><?= smsRsEsc($step['action']['label']) ?> →</button>
+                    <button type="button" class="rh-btn<?= $hs === 'action' ? ' rh-btn--solid' : '' ?>"<?= $actionAttrs($step) ?>><i class="fa-solid fa-arrow-right" aria-hidden="true"></i><?= smsRsEsc($step['action']['label']) ?></button>
                 <?php endif; ?>
             </footer>
             <template class="rh-details-tpl"><?= smsRenderResearchStatementSteps([$step], '') ?></template>
