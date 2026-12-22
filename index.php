@@ -6,6 +6,10 @@ require_once __DIR__ . '/src/core/layout.php';
 require_once __DIR__ . '/src/core/home-summary.php';
 $user = portal_require_login();
 $items = portal_api('announcements') ?? [];
+if (portal_new_design()) {
+    require __DIR__ . '/src/core/views/announcements.php';
+    exit;
+}
 portal_header('Announcement Bulletin', 'index', $user, 'News and deadlines from the college.');
 ?>
 <?php if (!$items): ?><section class="portal-card"><?= portal_empty('No announcements right now.') ?></section><?php endif; ?>

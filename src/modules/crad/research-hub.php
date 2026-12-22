@@ -304,6 +304,26 @@ function smsHubIsWide(array $step, array $summary): bool
     return mb_strlen(trim((string) preg_replace('/\s+/', ' ', $text))) > 190;
 }
 
+/** The pop-up that shows the details of a step (filled by assets/js/crad/research-hub.js). */
+function smsHubModal(): string
+{
+    ob_start(); ?>
+    <div class="rh-modal" id="rhModal" hidden>
+        <div class="rh-modal-backdrop" data-rh-close></div>
+        <div class="rh-modal-box" role="dialog" aria-modal="true" aria-labelledby="rhModalTitle">
+            <header class="rh-modal-head">
+                <span class="rh-no" id="rhModalNo"></span>
+                <h2 id="rhModalTitle"></h2>
+                <a class="rh-modal-pop" id="rhModalPop" href="#" target="_blank" rel="noopener" hidden>Open full page ↗</a>
+                <button type="button" class="rh-modal-x" data-rh-close aria-label="Close">×</button>
+            </header>
+            <div class="rh-modal-body" id="rhModalBody"></div>
+        </div>
+    </div>
+    <?php
+    return (string) ob_get_clean();
+}
+
 /**
  * @param callable|null $actionHref When given, fn(array $step): ?string returns a URL and
  *        step actions open that URL in a new tab instead of a pop-up (used by the
@@ -459,18 +479,7 @@ function smsRenderResearchHub(array $st, string $baseUrl, ?callable $actionHref 
     <?php endforeach; ?>
     </div>
 
-    <div class="rh-modal" id="rhModal" hidden>
-        <div class="rh-modal-backdrop" data-rh-close></div>
-        <div class="rh-modal-box" role="dialog" aria-modal="true" aria-labelledby="rhModalTitle">
-            <header class="rh-modal-head">
-                <span class="rh-no" id="rhModalNo"></span>
-                <h2 id="rhModalTitle"></h2>
-                <a class="rh-modal-pop" id="rhModalPop" href="#" target="_blank" rel="noopener" hidden>Open full page ↗</a>
-                <button type="button" class="rh-modal-x" data-rh-close aria-label="Close">×</button>
-            </header>
-            <div class="rh-modal-body" id="rhModalBody"></div>
-        </div>
-    </div>
+    <?= smsHubModal() ?>
 </div>
     <?php
     return (string) ob_get_clean();

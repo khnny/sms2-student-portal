@@ -5,6 +5,7 @@ require_once __DIR__ . '/src/core/bootstrap.php';
 require_once __DIR__ . '/src/core/layout.php';
 require_once __DIR__ . '/src/core/home-summary.php';
 require_once __DIR__ . '/src/modules/crad/research-dates.php';
+require_once __DIR__ . '/src/modules/crad/step-track.php';
 $user = portal_require_login();
 
 $me = portal_api('me');
@@ -44,6 +45,10 @@ $tags = array_filter([
 $adviser = $summary['adviser'] ?? ($research['group']['adviser'] ?? '');
 $colors = ['proposal' => 'green', 'group' => 'teal', 'chapters' => 'blue', 'progress' => 'violet', 'panel' => 'amber', 'manuscript' => 'slate', 'payment' => 'rose', 'clearance' => 'green'];
 
+if (portal_new_design()) {
+    require __DIR__ . '/src/core/views/dashboard.php';
+    exit;
+}
 portal_header('Dashboard', 'dashboard', $user);
 ?>
 <?= portal_home_summary($user, is_array($me) ? $me : null, $research, $announcements, $student + ['adviser' => $adviser]) ?>

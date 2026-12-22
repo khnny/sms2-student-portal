@@ -22,7 +22,7 @@ $open = array_values(array_filter($data['milestones'] ?? [], static fn($m) => !e
                 <?= portal_csrf_field() ?>
                 <input type="hidden" name="submission_token" value="<?= e(bin2hex(random_bytes(32))) ?>">
                 <div class="row g-2 mb-3">
-                    <div class="col-md-6">
+                    <div class="col-md-5">
                         <label class="form-label" for="milestone_id">Milestone</label>
                         <select class="form-select" id="milestone_id" name="milestone_id" required>
                             <?php foreach ($open as $m): ?><option value="<?= e((string) $m['id']) ?>"><?= e($m['name']) ?> (now <?= e((string) round((float) $m['progress'])) ?>%)</option><?php endforeach; ?>
@@ -32,7 +32,7 @@ $open = array_values(array_filter($data['milestones'] ?? [], static fn($m) => !e
                         <label class="form-label" for="new_progress">New progress %</label>
                         <input class="form-control" type="number" id="new_progress" name="new_progress" min="0" max="100" step="1" required>
                     </div>
-                    <div class="col-md-3">
+                    <div class="col-md-4">
                         <label class="form-label" for="milestone_status">Status</label>
                         <select class="form-select" id="milestone_status" name="milestone_status">
                             <?php foreach ($data['statuses'] as $st): ?><option <?= $st === 'Submitted for Review' ? 'selected' : '' ?>><?= e($st) ?></option><?php endforeach; ?>

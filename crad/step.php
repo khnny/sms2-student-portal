@@ -144,9 +144,25 @@ $tone = ['done' => 'green', 'attention' => 'rose', 'locked' => 'slate', 'waiting
 $inPortal = empty($action['path']);
 
 $lead = $step ? 'Step ' . $step['no'] . ' of the CRAD process' . (!empty($step['summary']) ? ' · ' . $step['summary'] : '') : 'CRAD research step';
-portal_header($action['label'], $self, $user, $lead);
+$band = null;
+if (portal_new_design() && is_array($statement) && !empty($statement['steps'])) {
+    require_once __DIR__ . '/../src/modules/crad/step-track.php';
+    // College payment has no step of its own in SMS 2: it belongs to the two clearance steps.
+    $viewing = $do === 'payment' ? ['clearance_r1', 'clearance'] : array_values(array_filter(
+        array_column($statement['steps'], 'key'),
+        static fn($k): bool => portal_step_for_key((string) $k) === $do
+    ));
+    $isOpen = $step && in_array($state, ['current', 'waiting', 'attention'], true);
+    if ($do === 'chapters' && $state === 'current' && !array_filter($chapters['chapters'] ?? [], static fn($c): bool => !empty($c['can_submit']))) {
+        $isOpen = false; // the step is open, but no chapter can be sent yet: the page says why
+    }
+    $band = '<div class="sp-band-text"><h1>' . e($isOpen ? portal_step_headline($step) : $action['label']) . '</h1><p>'
+        . e($step ? 'Step ' . $step['no'] . ' of ' . count($statement['steps']) . '. ' . ($isOpen ? portal_step_text($step) : (string) ($step['summary'] ?? '')) : 'Part of the payment and clearance steps.')
+        . '</p></div>' . portal_step_track($statement['steps'], $statement['summary']['next_step'] ?? null, $viewing);
+}
+portal_header($action['label'], $self, $user, $lead, $band);
 ?>
-<div class="row g-3">
+<div class="row g-3 sp-step-page">
     <div class="col-lg-7">
         <?php if ($inPortal && is_file(__DIR__ . '/../src/modules/crad/steps/' . $do . '.php')): ?>
             <?php require __DIR__ . '/../src/modules/crad/steps/' . $do . '.php'; ?>
