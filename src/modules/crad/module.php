@@ -30,7 +30,7 @@ return [
             ['crad/defenses.php', 'Defense schedule', 'fa-calendar-check'],
         ]],
         ['group' => 'Financial', 'icon' => 'fa-wallet', 'items' => [
-            ['crad/step.php?do=payment', 'Upload college payment', 'fa-receipt'],
+            ['crad/step.php?do=payment', 'College payment', 'fa-receipt'],
             ['crad/clearance.php', 'Clearance & payment', 'fa-clipboard-check'],
         ]],
     ],
@@ -43,7 +43,7 @@ return [
         'progress' => ['label' => 'Progress updates', 'icon' => 'fa-chart-line'],
         'panel' => ['label' => 'Defense application', 'icon' => 'fa-people-group'],
         'manuscript' => ['label' => 'Final manuscript', 'icon' => 'fa-book'],
-        'payment' => ['label' => 'Upload college payment', 'icon' => 'fa-receipt'],
+        'payment' => ['label' => 'College payment', 'icon' => 'fa-receipt'],
         'clearance' => ['label' => 'Research clearance', 'icon' => 'fa-clipboard-check'],
         'revisions' => ['label' => 'Revisions after defense', 'icon' => 'fa-pen-to-square'],
         'repository' => ['label' => 'Research repository', 'icon' => 'fa-box-archive'],

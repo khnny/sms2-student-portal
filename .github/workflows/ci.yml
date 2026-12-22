@@ -118,6 +118,16 @@ jobs:
           expect 405 GET  /webhook.php               "webhook rejects GET"
           expect 401 POST /session.php               "keep-alive rejects a signed-out call"
           expect 401 POST /webhook.php               "webhook rejects unsigned POST"
+          # Error pages: a person gets the branded page with a way back, and no server details.
+          page() { # page <code> <path> <text>
+            code=$(curl -s -o /tmp/body -w '%{http_code}' -H 'Accept: text/html' "$base$2")
+            if [ "$code" = "$1" ] && grep -q "$3" /tmp/body && grep -q 'Go to home page' /tmp/body; then echo "ok   $code GET $2  (error page)"; else echo "FAIL $code $2  (wanted the $1 error page)"; head -c 500 /tmp/body; echo; fail=1; fi
+          }
+          page 404 /no-such-page.php       'Page not found'
+          page 404 /crad/no-such-page.php  'Page not found'
+          page 403 /config/config.php      'You cannot open this page'
+          shown=$(docker exec portal php -r 'echo ini_get("display_errors") ? "On" : "Off";')
+          if [ "$shown" = "Off" ]; then echo "ok   display_errors Off"; else echo "FAIL display_errors is $shown"; fail=1; fi
           # Uploads: PHP's default 2 MB would block chapter uploads (up to 10 MB) before they reach SMS 2.
           limits=$(docker exec portal php -r 'echo ini_get("upload_max_filesize"), " ", ini_get("post_max_size");')
           if [ "$limits" = "16M 20M" ]; then echo "ok   upload limits $limits"; else echo "FAIL upload limits are '$limits', wanted '16M 20M'"; fail=1; fi

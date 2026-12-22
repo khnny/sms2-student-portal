@@ -1,0 +1,329 @@
+/*
+ * "Daan" design: the look of the signed-in pages. Same colours and type as assets/css/daan.css in the
+ * SMS 2 repo: change both together.
+ *
+ * Loaded last, and only when PORTAL_NEW_DESIGN is not 0 (src/core/layout.php). Everything is scoped to
+ * <html data-ui="daan">, so turning it off brings the earlier look back.
+ *
+ * Sections: 1 tokens, 2 type, 3 top bar, 4 menu, 5 blue band and step track, 6 surfaces, 7 rows,
+ * 8 home, 9 announcements, 10 tables and forms, 11 research pages, 12 tablets and phones.
+ */
+
+@font-face { font-family: 'Lexend'; font-style: normal; font-weight: 500; font-display: swap; src: url('../vendor/fonts/lexend/Lexend-Medium.woff2') format('woff2'); }
+@font-face { font-family: 'Lexend'; font-style: normal; font-weight: 600; font-display: swap; src: url('../vendor/fonts/lexend/Lexend-SemiBold.woff2') format('woff2'); }
+
+/* ---- 1. Tokens ---------------------------------------------------------- */
+:root[data-ui="daan"] {
+    --daan-menu: #123660;
+    --daan-menu-line: rgba(255, 255, 255, .12);
+    --daan-band: #17477f;
+    --daan-band-text: #d5e4f5;
+    --daan-step-next: #0f3157;
+    --daan-step-done: #5595cf;
+    --daan-step-ring: #7db4e6;
+    --daan-tint: #eaf2fb;
+    --daan-line: #e3e9f1;
+    --daan-display: 'Lexend', 'Inter', 'Segoe UI', sans-serif;
+
+    --sms-body-bg: #ffffff;
+    --sms-surface-muted: #f6f9fd;
+    --sms-border: var(--daan-line);
+    --sms-border-soft: #edf1f6;
+    --sms-table-border: var(--daan-line);
+    --sms-table-head-bg: transparent;
+    --sms-navbar-border: transparent;
+    --sms-navbar-shadow: none;
+    --sms-shadow-xs: none;
+    --sms-shadow-sm: none;
+    --sms-shadow-md: 0 4px 16px rgba(18, 54, 96, .08);
+    --sms-shadow-lg: 0 12px 36px rgba(18, 54, 96, .16);
+    --sms-shadow-hover: 0 4px 14px rgba(18, 54, 96, .10);
+    --sms-input-border: #c6d2e1;
+    --sms-card-radius: 18px;
+    --topbar-h: 64px;
+    --sidebar-w: 248px;
+}
+:root[data-ui="daan"][data-theme="dark"] {
+    --daan-menu: #0c1b33;
+    --daan-band: #163a68;
+    --daan-band-text: #c3d6ec;
+    --daan-step-next: #0c2444;
+    --daan-tint: rgba(96, 165, 250, .14);
+    --daan-line: rgba(148, 163, 184, .18);
+
+    --sms-body-bg: #0b1224;
+    --sms-surface-muted: #0f172a;
+    --sms-border-soft: rgba(148, 163, 184, .12);
+    --sms-shadow-md: 0 4px 16px rgba(0, 0, 0, .35);
+    --sms-shadow-lg: 0 12px 36px rgba(0, 0, 0, .45);
+    --sms-shadow-hover: 0 4px 14px rgba(0, 0, 0, .35);
+    --sms-input-border: rgba(148, 163, 184, .34);
+}
+
+/* ---- 2. Type ------------------------------------------------------------ */
+[data-ui="daan"] .sms-app :is(h1, h2, h3) { font-family: var(--daan-display); font-weight: 500; letter-spacing: -.005em; }
+[data-ui="daan"] .sms-app .sp-section-h h2 { font-size: 1.15rem; font-weight: 500; }
+
+/* ---- 3. Top bar --------------------------------------------------------- */
+[data-ui="daan"] .sp-topbar { border-bottom: 0; }
+[data-ui="daan"] .sp-brand span { font-family: var(--daan-display); font-weight: 600; letter-spacing: 0; }
+[data-ui="daan"] .sp-clock { color: var(--sms-text-muted); font-family: inherit; font-weight: 500; font-variant-numeric: tabular-nums; }
+[data-ui="daan"] .sp-theme { border-color: transparent; background: transparent; }
+[data-ui="daan"] .sp-search input { height: 40px; border-radius: 999px; padding-left: 2.4rem; }
+[data-ui="daan"] .sp-search > i { left: .95rem; color: var(--sms-text-muted); }
+@media (min-width: 992px) {
+    /* The brand sits on the menu colour, so the menu reads as one column from the top. */
+    [data-ui="daan"] .sp-topbar { padding-left: 0; }
+    [data-ui="daan"] .sp-brand { width: var(--sidebar-w); height: 100%; padding: 0 1.25rem; background: var(--daan-menu); color: #fff !important; }
+    [data-ui="daan"] .sp-brand small { color: #a9c8e8; border-left-color: var(--daan-menu-line); }
+    [data-ui="daan"] .sp-search { margin-left: 1.25rem; }
+}
+
+/* ---- 4. Menu ------------------------------------------------------------ */
+[data-ui="daan"] .sp-sidebar {
+    --sms-border: var(--daan-menu-line);
+    --sms-text-faint: #a9c8e8;
+    padding: .5rem .85rem 1.25rem;
+    background: var(--daan-menu);
+    border-right: 0;
+    scrollbar-color: rgba(255, 255, 255, .25) transparent;
+}
+[data-ui="daan"] .sp-nav-label { padding: 0 .75rem; font-size: .76rem; font-weight: 600; letter-spacing: 0; text-transform: none; }
+[data-ui="daan"] .sp-link { border-radius: 12px; color: #d5e4f5; font-weight: 500; }
+[data-ui="daan"] .sp-link > i:first-child { color: #a9c8e8; }
+[data-ui="daan"] .sp-link:hover { background: rgba(255, 255, 255, .08); color: #fff; }
+[data-ui="daan"] .sp-group > .sp-link[aria-expanded="true"] { color: #fff; }
+[data-ui="daan"] .sp-link.active { background: #fff; border-color: transparent; color: #123660; font-weight: 600; }
+[data-ui="daan"] .sp-link.active > i:first-child { color: #17477f; }
+[data-ui="daan"][data-theme="dark"] .sp-link.active { background: rgba(255, 255, 255, .14); color: #fff; }
+[data-ui="daan"][data-theme="dark"] .sp-link.active > i:first-child { color: #fff; }
+[data-ui="daan"] .sp-link:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+
+/* ---- 5. Blue band and step track ---------------------------------------- */
+[data-ui="daan"] .sp-main { padding-top: 1rem; }
+[data-ui="daan"] .sp-page-head {
+    display: block;
+    margin-bottom: 1.75rem;
+    padding: 1.6rem 2rem;
+    border-radius: 24px;
+    background: var(--daan-band);
+    color: var(--daan-band-text);
+}
+[data-ui="daan"] .sp-page-head :is(h1, h2) { margin: 0; color: #fff; font-size: 1.65rem; line-height: 1.25; text-wrap: balance; }
+[data-ui="daan"] .sp-page-head .sp-lead { margin-top: .35rem; color: var(--daan-band-text); font-size: .94rem; }
+[data-ui="daan"] .sp-band p { margin: .5rem 0 0; font-size: .96rem; line-height: 1.55; }
+[data-ui="daan"] .sp-band-text { max-width: 44rem; }
+[data-ui="daan"] .sp-band .sp-band-hello { margin: 0 0 .4rem; color: #fff; font-size: .9rem; font-weight: 500; }
+/* A blue button would sink into the blue band: the main action is white there. */
+[data-ui="daan"] body.sms-app .sp-band .btn-primary {
+    --b: #fff; --b-hover: #eaf2fb; --b-glow: rgba(0, 0, 0, .18); --b-ink: #17477f; --b-chip: #eaf2fb; --b-chip-ink: #17477f;
+    margin-top: 1.1rem;
+}
+[data-ui="daan"] .sp-track { display: grid; grid-template-columns: repeat(var(--n, 12), minmax(0, 1fr)); margin: 1.6rem -.5rem 0; padding: 0; list-style: none; }
+[data-ui="daan"] .sp-track li { position: relative; text-align: center; font-size: .74rem; }
+[data-ui="daan"] .sp-track li + li::before { content: ""; position: absolute; top: 17px; right: 50%; width: 100%; height: 3px; background: #3d6a9f; }
+[data-ui="daan"] .sp-track li:is(.is-done, .is-next) + li.is-done::before,
+[data-ui="daan"] .sp-track li.is-done + li.is-next::before { background: var(--daan-step-done); }
+[data-ui="daan"] .sp-track li > :is(a, span) { position: relative; display: flex; flex-direction: column; align-items: center; gap: .5rem; color: var(--daan-band-text); text-decoration: none; border-radius: 12px; }
+[data-ui="daan"] .sp-track li > a:hover .sp-track-name { color: #fff; text-decoration: underline; }
+[data-ui="daan"] .sp-track li > a:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+[data-ui="daan"] .sp-track-dot {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--daan-step-next);
+    color: #d5e4f5;
+    font-family: var(--daan-display);
+    font-size: .88rem;
+    font-weight: 600;
+}
+[data-ui="daan"] .sp-track .is-done .sp-track-dot { background: var(--daan-step-done); color: #fff; }
+[data-ui="daan"] .sp-track :is(.is-current, .is-waiting, .is-attention) .sp-track-dot { box-shadow: inset 0 0 0 2px var(--daan-step-ring); color: #fff; }
+[data-ui="daan"] .sp-track .is-next .sp-track-dot { background: #fff; color: #17477f; box-shadow: 0 0 0 4px var(--daan-step-ring); }
+[data-ui="daan"] .sp-track .is-attention.is-next .sp-track-dot { box-shadow: 0 0 0 4px #f5b75c; }
+[data-ui="daan"] .sp-track .is-next .sp-track-name { color: #fff; font-weight: 600; }
+[data-ui="daan"] .sp-track .is-viewing .sp-track-name { color: #fff; font-weight: 600; box-shadow: 0 2px 0 var(--daan-step-ring); }
+[data-ui="daan"] .sp-band .sp-track-now { display: none; }
+
+/* ---- 6. Surfaces -------------------------------------------------------- */
+[data-ui="daan"] .sp-crumbs { margin-bottom: .75rem; font-size: .8rem; }
+[data-ui="daan"] .portal-card { padding: 1.35rem 1.5rem; }
+[data-ui="daan"] .sp-ic { width: 40px; height: 40px; border-radius: 12px; box-shadow: none; }
+[data-ui="daan"] .sp-ic:is(.green, .blue, .violet, .amber, .rose, .teal, .slate, .navy) { background: var(--daan-tint); color: var(--sms-primary); }
+[data-ui="daan"] .sms-app .sp-card-head { align-items: center; border-bottom: 0; padding-bottom: 0; margin-bottom: 1.1rem; }
+[data-ui="daan"] .sms-app .sp-card-head h2 { font-size: 1.1rem; font-weight: 500; }
+[data-ui="daan"] .sp-footer { background: transparent; border-top-color: var(--daan-line); }
+[data-ui="daan"] .modal-content { border-radius: 20px; }
+[data-ui="daan"] .alert { border-radius: 14px; }
+[data-ui="daan"] .sp-profile-avatar { background: var(--daan-tint); color: var(--sms-primary); box-shadow: none; }
+[data-ui="daan"] .sp-note { border: 0; border-radius: 14px; background: var(--sms-surface-muted); color: var(--sms-text); }
+[data-ui="daan"] .sp-note > i { color: var(--sms-primary); }
+[data-ui="daan"] .text-uppercase { text-transform: none !important; letter-spacing: 0 !important; }
+[data-ui="daan"] .portal-card h2.h6 { letter-spacing: 0; }
+
+/* ---- 7. Rows ------------------------------------------------------------ */
+[data-ui="daan"] .sp-rows { margin: 0; padding: 0; list-style: none; }
+[data-ui="daan"] .sp-rows li { border-bottom: 1px solid var(--daan-line); }
+[data-ui="daan"] .sp-rows li > a { display: flex; align-items: center; gap: 1rem; padding: .85rem 0; color: inherit; text-decoration: none; }
+[data-ui="daan"] .sp-row-ic { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 12px; background: var(--daan-tint); color: var(--sms-primary); }
+[data-ui="daan"] .sp-row-text { flex: 1; min-width: 0; }
+[data-ui="daan"] .sp-row-text > :is(b, h3) { display: block; margin: 0; color: var(--sms-text-strong); font-size: .95rem; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+[data-ui="daan"] .sp-row-text small { display: block; color: var(--sms-text-muted); font-size: .84rem; }
+[data-ui="daan"] .sp-rows a:hover .sp-row-text b { color: var(--sms-primary); text-decoration: underline; }
+[data-ui="daan"] .sp-row-side { flex: none; color: var(--sms-text-muted); font-size: .84rem; }
+[data-ui="daan"] .sp-row-num { color: var(--sms-text-strong); font-family: var(--daan-display); font-size: 1.1rem; font-weight: 500; }
+[data-ui="daan"] .sp-row-img { flex: none; width: 112px; height: 63px; border-radius: 10px; object-fit: cover; }
+[data-ui="daan"] .sp-date-tile { width: 44px; border-radius: 12px; }
+[data-ui="daan"] .sp-dates a { gap: 1rem; padding: .7rem 0; }
+
+/* ---- 8. Home ------------------------------------------------------------ */
+[data-ui="daan"] .sp-cols { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 0 3.25rem; }
+[data-ui="daan"] .sp-cols section + section { margin-top: 2.25rem; }
+[data-ui="daan"] .sp-cols .sp-section-h { margin-bottom: .35rem; }
+[data-ui="daan"] .sp-cols .sp-empty { padding: .6rem 0; }
+[data-ui="daan"] .sp-about { margin: 0; }
+[data-ui="daan"] .sp-about > div { display: flex; gap: 1rem; padding: .45rem 0; font-size: .87rem; }
+[data-ui="daan"] .sp-about dt { flex: 0 0 7.5rem; color: var(--sms-text-muted); font-weight: 400; }
+[data-ui="daan"] .sp-about dd { margin: 0; color: var(--sms-text-strong); font-weight: 500; overflow-wrap: anywhere; }
+[data-ui="daan"] .sp-quick { margin-top: 2.5rem; padding: 1.25rem 1.5rem; border-radius: 18px; background: var(--sms-surface-muted); }
+[data-ui="daan"] .sp-quick ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: .1rem 1.5rem; margin: 0; padding: 0; list-style: none; }
+[data-ui="daan"] .sp-quick a { display: flex; align-items: center; gap: .7rem; min-height: 40px; color: var(--sms-text-strong); font-size: .88rem; font-weight: 500; text-decoration: none; }
+[data-ui="daan"] .sp-quick a > i { width: 18px; color: var(--sms-sidebar-icon); text-align: center; }
+[data-ui="daan"] .sp-quick a:hover { color: var(--sms-primary); text-decoration: underline; }
+
+/* ---- 9. Announcements --------------------------------------------------- */
+[data-ui="daan"] .sp-band-news { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem; align-items: center; }
+[data-ui="daan"] .sp-band-news:has(> img) { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+[data-ui="daan"] .sp-band-news > img { order: 1; width: 100%; max-height: 260px; border-radius: 18px; object-fit: cover; }
+[data-ui="daan"] .sp-band-news h2 { font-size: 1.9rem; }
+[data-ui="daan"] .sp-band .sp-band-from { margin-top: .75rem; color: #fff; font-size: .88rem; }
+[data-ui="daan"] .sp-band-more { margin-top: .5rem; font-size: .96rem; line-height: 1.55; }
+[data-ui="daan"] .sp-band-more summary { cursor: pointer; list-style: none; }
+[data-ui="daan"] .sp-band-more summary::-webkit-details-marker { display: none; }
+[data-ui="daan"] .sp-band-more summary::after { content: "Read all"; display: block; margin-top: .4rem; color: #fff; font-weight: 600; text-decoration: underline; }
+[data-ui="daan"] .sp-band-more[open] summary > span { display: none; }
+[data-ui="daan"] .sp-band-more[open] summary::after { content: "Show less"; margin: 0; }
+[data-ui="daan"] .sp-news { max-width: 60rem; }
+[data-ui="daan"] .sp-news > h2 { margin: 0 0 .9rem; font-size: 1.25rem; }
+[data-ui="daan"] .sp-filter { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .6rem; }
+[data-ui="daan"] .sp-filter[hidden] { display: none; }
+[data-ui="daan"] .sp-filter button { min-height: 40px; padding: 0 1.05rem; border: 1px solid var(--sms-input-border); border-radius: 999px; background: transparent; color: var(--sms-text-strong); font-size: .87rem; font-weight: 600; }
+[data-ui="daan"] .sp-filter button:hover { background: var(--daan-tint); }
+[data-ui="daan"] .sp-filter button[aria-pressed="true"] { border-color: var(--daan-band); background: var(--daan-band); color: #fff; }
+[data-ui="daan"] .sp-news-item { border-bottom: 1px solid var(--daan-line); }
+[data-ui="daan"] .sp-news-item summary { display: flex; align-items: center; gap: 1rem; padding: .95rem .25rem .95rem 0; cursor: pointer; list-style: none; }
+[data-ui="daan"] .sp-news-item summary::-webkit-details-marker { display: none; }
+[data-ui="daan"] .sp-news-item summary h3 { font-family: inherit; font-size: 1rem; }
+[data-ui="daan"] .sp-news-item summary:hover h3 { color: var(--sms-primary); }
+[data-ui="daan"] .sp-news-item summary > i { color: var(--sms-text-muted); font-size: .8rem; transition: transform .15s ease; }
+[data-ui="daan"] .sp-news-item[open] summary > i { transform: rotate(180deg); }
+[data-ui="daan"] .sp-news-body { max-width: 42rem; padding: 0 0 1.2rem 3.75rem; line-height: 1.6; }
+[data-ui="daan"] .sp-news-body p { margin: 0 0 .5rem; }
+[data-ui="daan"] .sp-news-body img { display: block; width: 100%; margin-bottom: .9rem; border-radius: 14px; }
+[data-ui="daan"] .sp-news-body small, [data-ui="daan"] .sp-news-none { color: var(--sms-text-muted); }
+[data-ui="daan"] .sp-news-none { padding: 1rem 0; }
+
+/* ---- 10. Tables and forms ----------------------------------------------- */
+[data-ui="daan"] .table > thead th { font-size: .8rem; font-weight: 600; letter-spacing: 0; text-transform: none; }
+[data-ui="daan"] .sp-table-wrap { border-width: 0; border-radius: 0; }
+[data-ui="daan"] .sp-main :is(.form-control, .form-select) { min-height: 46px; border-radius: 12px; }
+[data-ui="daan"] .sp-main textarea.form-control { min-height: 0; }
+
+/* ---- 11. Research pages ------------------------------------------------- */
+[data-ui="daan"] .badge { white-space: normal; text-align: center; line-height: 1.3; }
+[data-ui="daan"] .table .badge { white-space: nowrap; }
+/* A step page is one task: no box around it, the records sit beside it. */
+[data-ui="daan"] .sp-step-page { --bs-gutter-x: 3.25rem; --bs-gutter-y: 2.25rem; }
+[data-ui="daan"] .sp-step-page .portal-card { padding: 0; border: 0; border-radius: 0; background: transparent; }
+[data-ui="daan"] .sp-step-page .portal-card + .portal-card { margin-top: 2.25rem !important; }
+/* The step number is in the band already, and the icon in the menu. */
+[data-ui="daan"] .sp-step-page .portal-card > .d-flex:first-child > .sp-ic,
+[data-ui="daan"] .sp-step-page .portal-card > .d-flex:first-child > .flex-grow-1 > .small { display: none; }
+[data-ui="daan"] .sp-step-page .portal-card > .d-flex:first-child .fs-5 { font-family: var(--daan-display); font-size: 1.25rem !important; font-weight: 500 !important; }
+[data-ui="daan"] .sp-step-page .border.rounded-3 { padding: 1.25rem 1.35rem !important; border-radius: 16px !important; }
+[data-ui="daan"] .sp-step-page .table > :not(caption) > * > :first-child { padding-left: 0; }
+[data-ui="daan"] .sp-step-page .col-lg-5 .table :is(td, th) { min-width: 5.5rem; white-space: normal; padding-inline: 0 .75rem; }
+[data-ui="daan"] .sp-step-page .col-lg-5 .table :is(td, th):first-child { min-width: 2.5rem; }
+[data-ui="daan"] .sp-step-page h3.h6 { font-family: var(--daan-display); font-size: 1.05rem; font-weight: 500 !important; }
+[data-ui="daan"] .sp-drop { border-radius: 16px; }
+[data-ui="daan"] .sp-form-title { font-weight: 500; }
+
+/* Research Workspace: the steps as rows, what is open now first. */
+[data-ui="daan"] .rh-list { font-size: .92rem; }
+[data-ui="daan"] .rh-list > section + section { margin-top: 2.25rem; }
+[data-ui="daan"] .rh-list > section > h2 { margin: 0 0 .25rem; color: var(--sms-text-strong); font-size: 1.2rem; }
+[data-ui="daan"] .rh-list .rh-row {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    gap: .25rem 1rem;
+    padding: 1.05rem 0;
+    border: 0;
+    border-bottom: 1px solid var(--daan-line);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    overflow: visible;
+}
+[data-ui="daan"] .rh-list .rh-row > *:not(template) { margin: 0; }
+[data-ui="daan"] .rh-row-no { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--daan-tint); color: var(--sms-primary); font-family: var(--daan-display); font-weight: 600; }
+[data-ui="daan"] .rh-row.rh-done .rh-row-no { background: color-mix(in srgb, var(--sms-success) 12%, var(--sms-surface)); color: var(--sms-success); }
+[data-ui="daan"] .rh-row.rh-locked .rh-row-no { background: var(--sms-surface-muted); color: var(--sms-text-muted); font-size: .8rem; }
+[data-ui="daan"] .rh-row:is(.rh-ongoing, .rh-action) .rh-row-no { background: var(--daan-band); color: #fff; }
+[data-ui="daan"] .rh-list .rh-row-main > * { margin: 0; }
+[data-ui="daan"] .rh-row-main h3 { color: var(--sms-text-strong); font-family: inherit; font-size: 1rem; font-weight: 600; }
+[data-ui="daan"] .rh-list .rh-row-main p { font-size: .87rem; }
+[data-ui="daan"] .rh-list .rh-row-status { color: var(--rh-c); font-weight: 600; }
+[data-ui="daan"] .rh-list .rh-locked .rh-row-status { color: var(--sms-text-muted); font-weight: 500; }
+[data-ui="daan"] .rh-list .rh-row-text { max-width: 44rem; margin-top: .15rem; color: var(--sms-text-muted); }
+[data-ui="daan"] .rh-list .rh-row-main > :is(.rh-facts, .rh-remark, .rh-chips) { max-width: 44rem; margin-top: .9rem; }
+[data-ui="daan"] .rh-list .rh-facts { gap: .7rem 1.5rem; font-size: .87rem; }
+[data-ui="daan"] .rh-list .rh-facts dt { font-size: .8rem; }
+[data-ui="daan"] .rh-list .rh-chips { grid-template-columns: repeat(3, minmax(0, 8.5rem)); }
+[data-ui="daan"] .rh-list .rh-chip { border-radius: 12px; padding: .65rem .5rem; }
+[data-ui="daan"] .rh-list .rh-remark { padding: .8rem 1rem; border: 0; border-radius: 12px; background: var(--sms-surface-muted); }
+[data-ui="daan"] .rh-row-side { display: flex; align-items: center; gap: 1rem; align-self: start; }
+[data-ui="daan"] .rh-list .rh-link { min-height: 40px; color: var(--sms-primary); font-size: .87rem; text-decoration: none; }
+[data-ui="daan"] .rh-list .rh-link:hover { text-decoration: underline; }
+[data-ui="daan"] .rh-modal-box { border-radius: 20px; }
+[data-ui="daan"] .rh-modal-head h2 { font-size: 1.15rem; font-weight: 500; }
+
+/* ---- 12. Tablets and phones --------------------------------------------- */
+@media (max-width: 1199.98px) {
+    [data-ui="daan"] .sp-cols { gap: 0 2rem; }
+}
+@media (max-width: 1099.98px) {
+    /* Twelve names do not fit: the track shows the circles, and one line says which step it is. */
+    [data-ui="daan"] .sp-track-name { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    [data-ui="daan"] .sp-band .sp-track-now { display: block; margin-top: .9rem; color: #fff; font-size: .9rem; font-weight: 500; }
+}
+@media (max-width: 991.98px) {
+    [data-ui="daan"] .sp-cols { grid-template-columns: minmax(0, 1fr); }
+    [data-ui="daan"] .sp-step-page { --bs-gutter-x: 1.5rem; }
+    [data-ui="daan"] .sp-cols > div + div { margin-top: 2.25rem; }
+    [data-ui="daan"] .sp-brand small { display: block; }
+}
+@media (max-width: 767.98px) {
+    [data-ui="daan"] .sp-page-head { padding: 1.3rem 1.2rem; border-radius: 20px; }
+    [data-ui="daan"] .sp-page-head :is(h1, h2), [data-ui="daan"] .sp-band-news h2 { font-size: 1.4rem; }
+    [data-ui="daan"] .sp-band-news:has(> img) { grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
+    [data-ui="daan"] .sp-band-news > img { order: -1; max-height: 200px; }
+    [data-ui="daan"] body.sms-app .sp-band .btn-primary { width: 100%; justify-content: space-between; }
+    [data-ui="daan"] .sp-track { margin: 1.25rem 0 0; }
+    [data-ui="daan"] .sp-track-dot { width: 22px; height: 22px; font-size: .68rem; }
+    [data-ui="daan"] .sp-track li + li::before { top: 10px; height: 2px; }
+    [data-ui="daan"] .sp-track .is-next .sp-track-dot { box-shadow: 0 0 0 3px var(--daan-step-ring); }
+    [data-ui="daan"] .sp-news-body { padding-left: 0; }
+    [data-ui="daan"] .portal-card { padding: 1.15rem 1.1rem; }
+    [data-ui="daan"] .rh-list .rh-row:has(.rh-btn) { grid-template-columns: 40px minmax(0, 1fr); }
+    [data-ui="daan"] .rh-row:has(.rh-btn) .rh-row-side { grid-column: 2; justify-content: space-between; margin-top: .5rem !important; }
+}
+@media (max-width: 575.98px) {
+    [data-ui="daan"] .sp-brand small { display: none; }
+    [data-ui="daan"] .sms-app .sp-card-head > div { flex: 1 1 calc(100% - 60px); }
+    [data-ui="daan"] .sp-row-img { width: 76px; height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) { [data-ui="daan"] .sp-news-item summary > i { transition: none; } }

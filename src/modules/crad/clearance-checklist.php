@@ -53,8 +53,10 @@ function portal_clearance_items(array $stage, ?array $payment, ?array $chapters,
     $pay = array_values(array_filter($payment['stages'] ?? [], static fn(array $p): bool => $p['stage'] === $stage['stage']))[0] ?? null;
     $paid = (string) ($pay['status'] ?? '');
     $payHref = 'crad/step.php?do=payment';
+    $viaPms = ($payment['source'] ?? '') === 'pms'; // PMS confirms the payment; there is no receipt to upload
     $items[] = match (true) {
         $paid === 'approved' => $item('done', 'College payment approved', $pay['or_number'] !== '' ? 'Reference no. ' . $pay['or_number'] : ''),
+        $viaPms => $item('wait', 'College payment approved', $pay !== null && $pay['remarks'] !== '' ? $pay['remarks'] : 'Every member pays through PMS', $payHref, 'View fees'),
         $paid === 'rejected' => $item('fix', 'College payment approved', $pay['remarks'] !== '' ? 'Returned: ' . $pay['remarks'] : 'Returned, upload the receipt again', $payHref, 'Upload again'),
         $paid === 'pending' => $item('wait', 'College payment approved', 'Waiting for Admin to check your receipt'),
         $pay !== null && $pay['locked_reason'] === '' => $item('todo', 'College payment approved', 'No receipt uploaded yet', $payHref, 'Upload receipt'),

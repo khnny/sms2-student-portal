@@ -2,7 +2,17 @@
 /** Page shell: top bar, side navigation, flash message. */
 declare(strict_types=1);
 
-function portal_header(string $title, string $active, array $user, string $lead = ''): void
+/** True when the signed-in pages use the new design (PORTAL_NEW_DESIGN, default on). */
+function portal_new_design(): bool
+{
+    return !in_array(strtolower(trim((string) PORTAL_NEW_DESIGN)), ['0', 'off', 'no', 'false'], true);
+}
+
+/**
+ * @param string|null $band New design only: HTML for the blue band at the top of the page, in place of
+ *                          the plain heading. It must hold the page's h1. Already escaped by the caller.
+ */
+function portal_header(string $title, string $active, array $user, string $lead = '', ?string $band = null): void
 {
     // Sidebar, grouped like the CRAD (SMS 2) sidebar: small section labels, then links.
     // Each enabled module (src/modules/*/module.php) adds its own section between Main and Account.
@@ -28,7 +38,7 @@ function portal_header(string $title, string $active, array $user, string $lead 
     $crumbs = $active === 'index' ? [] : [$title];
     ?>
 <!DOCTYPE html>
-<html lang="en" data-theme="light" data-bs-theme="light">
+<html lang="en" data-theme="light" data-bs-theme="light"<?= portal_new_design() ? ' data-ui="daan"' : '' ?>>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -39,7 +49,10 @@ function portal_header(string $title, string $active, array $user, string $lead 
     <link rel="stylesheet" href="assets/vendor/bootstrap/bootstrap.min.css">
     <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="assets/vendor/fonts/inter.css">
-    <link rel="stylesheet" href="assets/css/portal.css?v=11">
+    <link rel="stylesheet" href="assets/css/portal.css?v=12">
+    <link rel="stylesheet" href="assets/css/buttons.css?v=1">
+    <?php if (portal_new_design()): ?><link rel="stylesheet" href="assets/css/daan.css?v=1"><?php endif; ?>
+
 </head>
 <body class="sms-app" data-sp-idle="<?= e((string) portal_idle_seconds()) ?>" data-sp-user="<?= e((string) $user['id']) ?>" data-sp-page="<?= e(portal_current_page()) ?>" data-sp-csrf="<?= e(portal_csrf_token()) ?>">
 <header class="sp-topbar">
@@ -99,7 +112,11 @@ function portal_header(string $title, string $active, array $user, string $lead 
 <div class="sp-content">
     <main class="sp-main">
         <nav class="sp-crumbs" aria-label="breadcrumb"><a href="index.php" aria-label="Home"><i class="fa-solid fa-house"></i></a><span>/</span><a href="index.php">Student Portal</a><span>/</span><b><?= e($active === 'index' ? 'Announcement Bulletin' : $title) ?></b></nav>
+        <?php if ($band !== null && portal_new_design()): ?>
+        <div class="sp-page-head sp-band"><?= $band ?></div>
+        <?php else: ?>
         <div class="sp-page-head"><div><h1 class="sp-title"><?= e($title) ?></h1><?php if ($lead !== ''): ?><p class="sp-lead"><?= e($lead) ?></p><?php endif; ?></div></div>
+        <?php endif; ?>
         <?php if ($flash): ?>
             <div class="alert alert-<?= e($flash['type']) ?>" data-sp-flash="<?= e($flash['type']) ?>"><?= e($flash['message']) ?></div>
         <?php endif; ?>
@@ -149,7 +166,7 @@ function portal_status_badge(?string $status): string
 {
     $s = strtolower((string) $status);
     $class = 'text-bg-secondary';
-    if (preg_match('/approved|accepted|completed|cleared|confirmed|paid|done/', $s)) {
+    if (preg_match('/approved|accepted|completed|cleared|confirmed|(?<!un)paid|done/', $s)) {
         $class = 'text-bg-success';
     } elseif (preg_match('/reject|returned|revision|failed|cancel/', $s)) {
         $class = 'text-bg-danger';

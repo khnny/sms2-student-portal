@@ -304,6 +304,26 @@ function smsHubIsWide(array $step, array $summary): bool
     return mb_strlen(trim((string) preg_replace('/\s+/', ' ', $text))) > 190;
 }
 
+/** The pop-up that shows the details of a step (filled by assets/js/crad/research-hub.js). */
+function smsHubModal(): string
+{
+    ob_start(); ?>
+    <div class="rh-modal" id="rhModal" hidden>
+        <div class="rh-modal-backdrop" data-rh-close></div>
+        <div class="rh-modal-box" role="dialog" aria-modal="true" aria-labelledby="rhModalTitle">
+            <header class="rh-modal-head">
+                <span class="rh-no" id="rhModalNo"></span>
+                <h2 id="rhModalTitle"></h2>
+                <a class="rh-modal-pop" id="rhModalPop" href="#" target="_blank" rel="noopener" hidden>Open full page ↗</a>
+                <button type="button" class="rh-modal-x" data-rh-close aria-label="Close">×</button>
+            </header>
+            <div class="rh-modal-body" id="rhModalBody"></div>
+        </div>
+    </div>
+    <?php
+    return (string) ob_get_clean();
+}
+
 /**
  * @param callable|null $actionHref When given, fn(array $step): ?string returns a URL and
  *        step actions open that URL in a new tab instead of a pop-up (used by the
@@ -393,7 +413,7 @@ function smsRenderResearchHub(array $st, string $baseUrl, ?callable $actionHref 
                     <h2><?= smsRsEsc(smsHubTitle($next)) ?></h2>
                     <p><?= smsRsEsc(str_ends_with((string) ($s['next_text'] ?? ''), 'this is your next step.') || empty($s['next_text']) ? $next['summary'] : $s['next_text']) ?></p>
                     <?php if (!empty($next['action'])): ?>
-                        <button type="button" class="rh-btn rh-btn--solid"<?= $actionAttrs($next) ?>><?= smsRsEsc($next['action']['label']) ?> →</button>
+                        <button type="button" class="rh-btn rh-btn--solid"<?= $actionAttrs($next) ?>><i class="fa-solid fa-arrow-right" aria-hidden="true"></i><?= smsRsEsc($next['action']['label']) ?></button>
                     <?php else: ?>
                         <button type="button" class="rh-btn" data-rh-open="details" data-rh-step="<?= smsRsEsc($next['key']) ?>">See details</button>
                     <?php endif; ?>
@@ -451,7 +471,7 @@ function smsRenderResearchHub(array $st, string $baseUrl, ?callable $actionHref 
             <footer class="rh-card-foot">
                 <button type="button" class="rh-link" data-rh-open="details" data-rh-step="<?= smsRsEsc($step['key']) ?>">Details</button>
                 <?php if (!empty($step['action']) && $hs !== 'locked'): ?>
-                    <button type="button" class="rh-btn<?= $hs === 'action' ? ' rh-btn--solid' : '' ?>"<?= $actionAttrs($step) ?>><?= smsRsEsc($step['action']['label']) ?> →</button>
+                    <button type="button" class="rh-btn<?= $hs === 'action' ? ' rh-btn--solid' : '' ?>"<?= $actionAttrs($step) ?>><i class="fa-solid fa-arrow-right" aria-hidden="true"></i><?= smsRsEsc($step['action']['label']) ?></button>
                 <?php endif; ?>
             </footer>
             <template class="rh-details-tpl"><?= smsRenderResearchStatementSteps([$step], '') ?></template>
@@ -459,18 +479,7 @@ function smsRenderResearchHub(array $st, string $baseUrl, ?callable $actionHref 
     <?php endforeach; ?>
     </div>
 
-    <div class="rh-modal" id="rhModal" hidden>
-        <div class="rh-modal-backdrop" data-rh-close></div>
-        <div class="rh-modal-box" role="dialog" aria-modal="true" aria-labelledby="rhModalTitle">
-            <header class="rh-modal-head">
-                <span class="rh-no" id="rhModalNo"></span>
-                <h2 id="rhModalTitle"></h2>
-                <a class="rh-modal-pop" id="rhModalPop" href="#" target="_blank" rel="noopener" hidden>Open full page ↗</a>
-                <button type="button" class="rh-modal-x" data-rh-close aria-label="Close">×</button>
-            </header>
-            <div class="rh-modal-body" id="rhModalBody"></div>
-        </div>
-    </div>
+    <?= smsHubModal() ?>
 </div>
     <?php
     return (string) ob_get_clean();

@@ -12,11 +12,27 @@ $statement = portal_api('me/research/statement');
 // Step buttons open the matching action page inside the portal (same tab, same look).
 $actionHref = static fn(array $step): ?string => 'crad/step.php?do=' . rawurlencode(portal_step_for_key((string) $step['key']));
 
-portal_header('Research Workspace', 'crad/index.php', $user);
+$band = null;
+if (portal_new_design() && is_array($statement) && !empty($statement['steps'])) {
+    require_once __DIR__ . '/../src/modules/crad/research-list.php';
+    $next = portal_next_step($statement);
+    $about = array_filter([
+        !empty($statement['summary']['group_number']) ? 'Group ' . $statement['summary']['group_number'] : '',
+        !empty($statement['summary']['adviser']) ? 'Adviser: ' . $statement['summary']['adviser'] : '',
+        !empty($statement['summary']['coordinator']) ? 'Coordinator: ' . $statement['summary']['coordinator'] : '',
+    ]);
+    $band = '<div class="sp-band-text"><h1>Research Workspace</h1><p>'
+        . e($next ? 'Now: ' . portal_step_headline($next) . '.' : 'Every CRAD step is complete.')
+        . ($about ? '<br>' . e(implode('. ', $about)) . '.' : '') . '</p></div>'
+        . portal_step_track($statement['steps'], $next['key'] ?? null);
+}
+portal_header('Research Workspace', 'crad/index.php', $user, '', $band);
 ?>
 <link rel="stylesheet" href="assets/css/crad/research-statement.css?v=1">
 <link rel="stylesheet" href="assets/css/crad/research-hub.css?v=8">
-<?php if (is_array($statement) && !empty($statement['steps'])): ?>
+<?php if ($band !== null): ?>
+    <?= portal_research_list($statement) ?>
+<?php elseif (is_array($statement) && !empty($statement['steps'])): ?>
     <?= smsRenderResearchHub($statement, '', $actionHref, false) ?>
 <?php else: ?>
     <?= portal_empty('Your research steps could not be loaded right now. Please refresh the page or try again later.') ?>
