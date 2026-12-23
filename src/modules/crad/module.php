@@ -107,6 +107,21 @@ return [
                     'Under Review' => 'Your revised manuscript is being checked.',
                     'Compliant' => 'Your revisions are complete.',
                 ][$d['status'] ?? ''] ?? 'Your revisions are now ' . ($d['status'] ?? 'updated') . '.'];
+            case 'research.change_request_status_changed':
+                $isTitle = ($d['change_type'] ?? '') === 'title';
+                $status = (string) ($d['status'] ?? '');
+                $people = implode(' ', array_filter([
+                    !empty($d['removed']) ? 'Left the group: ' . implode(', ', (array) $d['removed']) . '.' : '',
+                    !empty($d['added']) ? 'Joined the group: ' . implode(', ', (array) $d['added']) . '.' : '',
+                ]));
+                return [($isTitle ? 'New title: ' : 'Change of members: ') . ([
+                    'Pending Adviser' => 'waiting for your adviser', 'Pending CRAD' => 'waiting for CRAD', 'Approved' => 'approved', 'Rejected' => 'not approved',
+                ][$status] ?? $status), [
+                    'Pending Adviser' => 'Your group asked for a new title. Your adviser checks it first, then the CRAD Officer.',
+                    'Pending CRAD' => $isTitle ? 'Your adviser approved the new title. The CRAD Officer checks it next.' : 'Your group asked to change its members. The CRAD Officer is checking it.',
+                    'Approved' => $isTitle ? 'Your research title is now "' . ($d['title'] ?? '') . '". Your group number stays the same.' : 'CRAD changed the members of group ' . ($d['group_number'] ?? '') . '. ' . $people,
+                    'Rejected' => 'Nothing was changed. Reason: ' . ($d['remarks'] ?? ''),
+                ][$status] ?? 'Your request is now ' . $status . '.'];
             case 'manuscript.reviewed':
                 return ['Final manuscript reviewed', 'Version ' . ($d['version'] ?? '') . ' of your final manuscript is now ' . ($d['status'] ?? 'reviewed') . '.'];
             case 'research.coordinator_assigned':

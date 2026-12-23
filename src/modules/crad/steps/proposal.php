@@ -7,6 +7,8 @@ $agenda = $val('research_agenda', (string) ($opt['default_agenda'] ?? ''));
 $agendaIsOther = $agenda !== '' && !in_array($agenda, $opt['research_agendas'] ?? [], true);
 $sdgValue = static fn(array $s): string => 'SDG ' . $s['num'] . ' — ' . $s['title'];
 $pickedSdg = $val('primary_sdg');
+// The official title can change after the form was signed (see change-request.php).
+$officialTitle = (string) ($changes['current_title'] ?? '');
 $titleApproved = $sub && strcasecmp((string) $sub['crad_status'], 'Approved') === 0;
 ?>
 <section class="portal-card">
@@ -31,7 +33,8 @@ $titleApproved = $sub && strcasecmp((string) $sub['crad_status'], 'Approved') ==
             <?= portal_note($who . ': ' . $sub[$k], 'fa-comment', 'mb-2') ?>
         <?php endif; endforeach; ?>
         <?php if (empty($data['can_submit'])): ?>
-            <?php if ($sub): ?><p class="fw-semibold mt-3 mb-2" style="color:var(--ink)"><?= e($sub['title']) ?></p><?php endif; ?>
+            <?php if ($sub): ?><p class="fw-semibold mt-3 mb-2" style="color:var(--ink)"><?= e($officialTitle !== '' ? $officialTitle : $sub['title']) ?></p><?php endif; ?>
+            <?php if ($sub && $officialTitle !== '' && $officialTitle !== $sub['title']): ?><p class="small text-muted mb-2">Title on the signed form: <?= e($sub['title']) ?></p><?php endif; ?>
             <?php if ($titleApproved): ?>
                 <?= portal_note('Your title is approved by your adviser, the coordinator and CRAD.', 'fa-circle-check') ?>
             <?php else: ?>

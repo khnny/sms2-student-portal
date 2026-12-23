@@ -9,6 +9,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/../src/core/bootstrap.php';
 require_once __DIR__ . '/../src/core/layout.php';
+require_once __DIR__ . '/../src/modules/crad/change-request.php';
 $user = portal_require_login();
 
 $actions = portal_sms2_actions();
@@ -36,6 +37,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($endpoints[$do])) {
     if (!portal_csrf_ok()) {
         portal_flash('Your form expired. Please try again.', 'danger');
         portal_redirect(portal_url($self));
+    }
+    if (isset($_POST['change_action']) && in_array($do, ['proposal', 'group'], true)) {
+        $result = portal_api('me/research/change-requests', 'POST', portal_change_form($_POST));
+        portal_flash(is_array($result) && !empty($result['ok']) ? (string) $result['message'] : (string) ($GLOBALS['portal_api_last_error'] ?? 'That could not be sent right now. Please try again.'),
+            is_array($result) && !empty($result['ok']) ? 'success' : 'danger');
+        portal_redirect(portal_url($self) . '#change');
     }
     $in = static fn(string $k, int $max = 2000): string => mb_substr(trim((string) ($_POST[$k] ?? '')), 0, $max);
     $token = static function (): string {
@@ -145,6 +152,9 @@ foreach (($statement['steps'] ?? []) as $s) {
 }
 $data = isset($endpoints[$do]) && empty($action['path']) ? portal_api($endpoints[$do]) : null;
 $chapters = $manuscript = $data;
+// Title and members can still change after the official group number, by request.
+$isOfficial = !in_array(substr(strtoupper((string) ($statement['summary']['group_number'] ?? '')), 0, 4), ['', 'STU-'], true);
+$changes = $isOfficial && in_array($do, ['proposal', 'group'], true) ? portal_api('me/research/change-requests') : null;
 $state = (string) ($step['state'] ?? 'current');
 $tone = ['done' => 'green', 'attention' => 'rose', 'locked' => 'slate', 'waiting' => 'blue', 'current' => 'blue'][$state] ?? 'blue';
 $inPortal = empty($action['path']);
@@ -172,6 +182,7 @@ portal_header($action['label'], $self, $user, $lead, $band);
     <div class="col-lg-7">
         <?php if ($inPortal && is_file(__DIR__ . '/../src/modules/crad/steps/' . $do . '.php')): ?>
             <?php require __DIR__ . '/../src/modules/crad/steps/' . $do . '.php'; ?>
+            <?php portal_change_section(is_array($changes) ? $changes : null, $do === 'proposal' ? 'title' : 'members', $self); ?>
         <?php else: ?>
             <section class="portal-card">
                 <div class="d-flex align-items-center gap-3 mb-3">
