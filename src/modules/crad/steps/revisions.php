@@ -22,6 +22,7 @@ $cycle = is_array($rev['cycle'] ?? null) ? $rev['cycle'] : null;
         <?php endif; ?>
         <?php if ($cycle): ?>
             <dl class="row small mb-3">
+                <?php if (($cycle['defense_type'] ?? '') !== ''): ?><dt class="col-sm-4">Defense</dt><dd class="col-sm-8"><?= e($cycle['defense_type']) ?></dd><?php endif; ?>
                 <dt class="col-sm-4">Defense result</dt><dd class="col-sm-8"><?= e($cycle['official_result'] !== '' ? $cycle['official_result'] : 'Not on file') ?></dd>
                 <dt class="col-sm-4">Revised file</dt>
                 <dd class="col-sm-8 text-break">

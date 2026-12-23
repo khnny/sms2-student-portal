@@ -98,9 +98,13 @@ return [
                 ][$result] ?? 'The panel recorded the result of your ' . ($d['defense_type'] ?? 'defense') . '.';
                 return [($d['defense_type'] ?? 'Defense') . ' result: ' . ucwords(strtolower($result)), $text];
             case 'research.revision_status_changed':
+                $returned = ($d['previous_status'] ?? '') === 'Under Review';
+                $after = ($d['defense_type'] ?? '') === 'Pre-Oral' ? 'Proposal Defense' : ($d['defense_type'] ?? 'Final Defense');
                 return ['Revisions: ' . ($d['status'] ?? 'updated'), [
-                    'Needs Revision' => 'Revisions are needed after your Final Defense. Upload the revised manuscript in Revisions after defense.',
-                    'Under Review' => 'CRAD is checking your revised manuscript.',
+                    'Needs Revision' => $returned
+                        ? 'Your revised manuscript needs more changes. Open Revisions after defense to read the remarks and upload it again.'
+                        : 'Revisions are needed after your ' . $after . '. Upload the revised manuscript in Revisions after defense.',
+                    'Under Review' => 'Your revised manuscript is being checked.',
                     'Compliant' => 'Your revisions are complete.',
                 ][$d['status'] ?? ''] ?? 'Your revisions are now ' . ($d['status'] ?? 'updated') . '.'];
             case 'manuscript.reviewed':
