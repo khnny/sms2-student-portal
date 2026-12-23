@@ -119,23 +119,23 @@ function portal_error_html(int $code, string $detail = '', string $reference = '
 *{box-sizing:border-box}
 html{color-scheme:light}
 body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.5rem;padding:1.5rem 1.25rem;font-family:Inter,"Segoe UI",Tahoma,sans-serif;color:#0f172a;
-background:#0b2a6b linear-gradient(90deg,rgba(5,22,55,.88),rgba(8,42,97,.8) 46%,rgba(15,80,153,.72)) center/cover no-repeat;
-background-image:linear-gradient(90deg,rgba(5,22,55,.88),rgba(8,42,97,.8) 46%,rgba(15,80,153,.72)),url("{$base}/assets/img/bcp-campus.jpg")}
+background:#00486f linear-gradient(90deg,rgba(0,38,62,.88),rgba(0,60,97,.8) 46%,rgba(0,110,170,.72)) center/cover no-repeat;
+background-image:linear-gradient(90deg,rgba(0,38,62,.88),rgba(0,60,97,.8) 46%,rgba(0,110,170,.72)),url("{$base}/assets/img/bcp-campus.jpg")}
 main{width:min(760px,100%);min-height:380px;display:grid;grid-template-columns:1.15fr .85fr;border:1px solid rgba(255,255,255,.32);border-radius:18px;overflow:hidden;box-shadow:0 18px 40px rgba(2,10,30,.34)}
-.say{background:#f4f7fb;padding:2rem 1.9rem;display:flex;flex-direction:column;justify-content:center}
+.say{background:#f4faff;padding:2rem 1.9rem;display:flex;flex-direction:column;justify-content:center}
 .say img{width:62px;height:auto;margin-bottom:1.1rem}
 h1{margin:0 0 .6rem;font-size:1.6rem;line-height:1.2;letter-spacing:-.02em;font-weight:800;text-wrap:balance}
 p{margin:0;font-size:1rem;line-height:1.55;color:#475569}
 .go{display:flex;flex-wrap:wrap;gap:.65rem;margin-top:1.5rem}
 .go a{display:inline-flex;align-items:center;min-height:44px;padding:0 1.15rem;border-radius:10px;font-weight:700;font-size:.95rem;text-decoration:none}
-.primary{background:#17477f;color:#fff}
-.primary:hover{background:#123660}
-.secondary{background:#fff;color:#17477f;border:1px solid #b9c7d8}
-.secondary:hover{border-color:#17477f}
-.go a:focus-visible{outline:3px solid #5595cf;outline-offset:2px}
+.primary{background:#0077b6;color:#fff}
+.primary:hover{background:#005c91}
+.secondary{background:#fff;color:#0077b6;border:1px solid #b9c7d8}
+.secondary:hover{border-color:#0077b6}
+.go a:focus-visible{outline:3px solid #0093dd;outline-offset:2px}
 .ref{margin-top:1.2rem;font-size:.85rem;color:#5b6879}
 .ref b{color:#0f172a;letter-spacing:.04em}
-.code{display:flex;align-items:center;justify-content:center;color:#fff;font-size:clamp(5rem,13vw,8.25rem);font-weight:800;letter-spacing:-.06em;line-height:1;background:linear-gradient(160deg,rgba(12,40,110,.58),rgba(8,28,72,.44));text-shadow:0 4px 18px rgba(2,8,24,.35)}
+.code{display:flex;align-items:center;justify-content:center;color:#fff;font-size:clamp(5rem,13vw,8.25rem);font-weight:800;letter-spacing:-.06em;line-height:1;background:linear-gradient(160deg,rgba(0,72,111,.58),rgba(0,48,78,.44));text-shadow:0 4px 18px rgba(2,8,24,.35)}
 footer{color:#e2e8f0;font-size:.85rem;text-align:center}
 @media (max-width:640px){main{grid-template-columns:1fr;min-height:0}.code{order:-1;padding:1.4rem 0;font-size:5rem}.say{padding:1.5rem 1.35rem 1.7rem}.go a{flex:1 1 auto;justify-content:center}}
 </style>
