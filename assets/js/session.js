@@ -38,7 +38,6 @@
 
     /* ------------------------------------------------------------ warning */
     var box = document.getElementById('spIdle');
-    var modal = box && window.bootstrap ? new bootstrap.Modal(box) : null;
     var ring = box && box.querySelector('[data-sp-idle-ring]');
     var text = box && box.querySelector('[data-sp-idle-left]');
     var say = box && box.querySelector('[data-sp-idle-say]');
@@ -76,14 +75,13 @@
         open = on;
         spoken = 0;
         document.title = title;
-        if (modal) { on ? modal.show() : modal.hide(); }
+        if (!box) return;
+        if (on) { box.showModal(); box.querySelector('[data-sp-idle-stay]').focus(); } else { box.close(); }
     };
     if (box) {
-        // Bootstrap ignores hide() while the fade-in still runs, so finish the job here.
-        box.addEventListener('shown.bs.modal', function () {
-            if (!open) { modal.hide(); return; }
-            box.querySelector('[data-sp-idle-stay]').focus();
-        });
+        // A <dialog>, so it also comes on top of a research window. Only its buttons may close it.
+        box.addEventListener('cancel', function (ev) { ev.preventDefault(); });
+        box.addEventListener('close', function () { if (open && !ending) { box.showModal(); } });
         box.querySelector('[data-sp-idle-stay]').addEventListener('click', function () {
             last = Date.now();
             share();
@@ -117,7 +115,6 @@
        Typed text only, never files, kept in this browser tab (sessionStorage) for this student and page.
        Cleared when the form is sent, when the student discards it, and on sign-out. */
     var PREFIX = 'portal-draft-';
-    var draftKey = PREFIX + user + '-' + page;
     var clearDrafts = function () {
         try {
             Object.keys(sessionStorage).forEach(function (k) { if (k.indexOf(PREFIX) === 0) sessionStorage.removeItem(k); });
@@ -131,57 +128,63 @@
             return f.name && !f.disabled && !/^(hidden|password|file|submit|button|reset)$/.test(f.type);
         });
     };
-    var forms = Array.prototype.filter.call(document.querySelectorAll('.sp-main form'), function (f) { return f.method === 'post' && fieldsOf(f).length; });
-    if (!forms.length || page.indexOf('crad/step.php') !== 0) return;
 
-    if (document.querySelector('[data-sp-flash="success"]')) {
-        try { sessionStorage.removeItem(draftKey); } catch (e) {}
-    }
-    var saved = null;
-    try { saved = JSON.parse(sessionStorage.getItem(draftKey)); } catch (e) {}
-    var draft = saved && typeof saved === 'object' ? saved : {};
-    // A field is found again by its form, name and position, so repeated names (group members) work.
-    var each = function (fn) {
-        forms.forEach(function (form, i) {
-            var seen = {};
-            fieldsOf(form).forEach(function (f) {
-                seen[f.name] = (seen[f.name] || 0) + 1;
-                fn(f, i + '|' + f.name + '|' + seen[f.name], form);
+    /* Keeps the typed text of the forms in `root` as the draft of `page`, and puts an earlier draft back.
+       Also used for the windows of My Research; `reload` draws the forms again after a draft is discarded. */
+    window.portalDrafts = function (root, page, reload) {
+        var draftKey = PREFIX + user + '-' + page;
+        var clear = function () { try { sessionStorage.removeItem(draftKey); } catch (e) {} };
+        var forms = Array.prototype.filter.call(root.querySelectorAll('form'), function (f) { return f.method === 'post' && fieldsOf(f).length; });
+        if (root.querySelector('[data-sp-flash="success"]')) { clear(); }
+        if (!forms.length) return { clear: clear };
+
+        var saved = null;
+        try { saved = JSON.parse(sessionStorage.getItem(draftKey)); } catch (e) {}
+        var draft = saved && typeof saved === 'object' ? saved : {};
+        // A field is found again by its form, name and position, so repeated names (group members) work.
+        var each = function (fn) {
+            forms.forEach(function (form, i) {
+                var seen = {};
+                fieldsOf(form).forEach(function (f) {
+                    seen[f.name] = (seen[f.name] || 0) + 1;
+                    fn(f, i + '|' + f.name + '|' + seen[f.name], form);
+                });
             });
-        });
-    };
+        };
 
-    var restored = null;
-    each(function (f, id, form) {
-        if (!(id in draft)) return;
-        var isBox = f.type === 'radio' || f.type === 'checkbox';
-        if (isBox ? f.checked === draft[id] : f.value === draft[id]) return;
-        if (f.tagName === 'SELECT' && !Array.prototype.some.call(f.options, function (o) { return o.value === draft[id] && !o.disabled; })) return;
-        if (isBox) { f.checked = draft[id]; } else { f.value = draft[id]; }
-        f.dispatchEvent(new Event('change', { bubbles: true }));
-        restored = restored || form;
-    });
-    if (restored) {
-        var note = document.createElement('div');
-        note.className = 'sp-draft';
-        note.setAttribute('role', 'status');
-        note.innerHTML = '<span><i class="fa-solid fa-clock-rotate-left me-2" aria-hidden="true"></i>We brought back what you typed earlier. Choose your file again if you had one.</span>';
-        var discard = document.createElement('button');
-        discard.type = 'button';
-        discard.className = 'btn btn-link';
-        discard.textContent = 'Discard it';
-        discard.addEventListener('click', function () {
-            try { sessionStorage.removeItem(draftKey); } catch (e) {}
-            window.location.reload();
+        var restored = null;
+        each(function (f, id, form) {
+            if (!(id in draft)) return;
+            var isBox = f.type === 'radio' || f.type === 'checkbox';
+            if (isBox ? f.checked === draft[id] : f.value === draft[id]) return;
+            if (f.tagName === 'SELECT' && !Array.prototype.some.call(f.options, function (o) { return o.value === draft[id] && !o.disabled; })) return;
+            if (isBox) { f.checked = draft[id]; } else { f.value = draft[id]; }
+            f.dispatchEvent(new Event('change', { bubbles: true }));
+            restored = restored || form;
         });
-        note.appendChild(discard);
-        restored.insertBefore(note, restored.firstChild);
+        if (restored) {
+            var note = document.createElement('div');
+            note.className = 'sp-draft';
+            note.setAttribute('role', 'status');
+            note.innerHTML = '<span><i class="fa-solid fa-clock-rotate-left me-2" aria-hidden="true"></i>We brought back what you typed earlier. Choose your file again if you had one.</span>';
+            var discard = document.createElement('button');
+            discard.type = 'button';
+            discard.className = 'btn btn-link';
+            discard.textContent = 'Discard it';
+            discard.addEventListener('click', function () { clear(); reload(); });
+            note.appendChild(discard);
+            restored.insertBefore(note, restored.firstChild);
+        }
+
+        var store = function () {
+            var now = {};
+            each(function (f, id) { now[id] = f.type === 'radio' || f.type === 'checkbox' ? f.checked : f.value; });
+            try { sessionStorage.setItem(draftKey, JSON.stringify(now)); } catch (e) {}
+        };
+        forms.forEach(function (form) { form.addEventListener('input', store); form.addEventListener('change', store); });
+        return { clear: clear };
+    };
+    if (page.indexOf('crad/step.php') === 0) {
+        window.portalDrafts(document.querySelector('.sp-main'), page, function () { window.location.reload(); });
     }
-
-    var store = function () {
-        var now = {};
-        each(function (f, id) { now[id] = f.type === 'radio' || f.type === 'checkbox' ? f.checked : f.value; });
-        try { sessionStorage.setItem(draftKey, JSON.stringify(now)); } catch (e) {}
-    };
-    forms.forEach(function (form) { form.addEventListener('input', store); form.addEventListener('change', store); });
 })();

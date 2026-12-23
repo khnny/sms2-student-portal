@@ -3,6 +3,7 @@
  * Dashboard in the new design (included by dashboard.php, which loads the data).
  * Order: what to do now and how far the group is, then the research, dates and news, then the student's details.
  */
+require_once __DIR__ . '/../../modules/crad/quick-actions.php';
 $steps = is_array($statement) ? ($statement['steps'] ?? []) : [];
 $hello = 'Hi, ' . ($firstName ?: 'Student') . '.';
 ob_start(); ?>
@@ -101,10 +102,6 @@ $about = [
 </div>
 <section class="sp-quick" aria-labelledby="homeQuick">
     <div class="sp-section-h"><h2 id="homeQuick">Quick actions</h2></div>
-    <ul>
-        <?php foreach (portal_sms2_actions() as $key => $action): ?>
-            <li><a href="crad/step.php?do=<?= e($key) ?>"><i class="fa-solid <?= e($action['icon']) ?>" aria-hidden="true"></i><?= e($action['label']) ?></a></li>
-        <?php endforeach; ?>
-    </ul>
+    <?= portal_quick_actions(portal_sms2_actions(), $steps, $latestPayment['status'] ?? null, $latestClearance['status'] ?? null) ?>
 </section>
 <?php portal_footer();

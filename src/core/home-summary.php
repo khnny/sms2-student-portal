@@ -33,18 +33,6 @@ function portal_year_level(?string $year): string
     return $n . $suffix . ' Year';
 }
 
-function portal_initials(string $name): string
-{
-    $parts = preg_split('/\s+/', trim($name)) ?: [];
-    $parts = array_values(array_filter($parts, static fn(string $p): bool => $p !== '' && ctype_alpha(mb_substr($p, 0, 1))));
-    if (!$parts) {
-        return '?';
-    }
-    $first = mb_strtoupper(mb_substr($parts[0], 0, 1));
-    $last = count($parts) > 1 ? mb_strtoupper(mb_substr($parts[count($parts) - 1], 0, 1)) : '';
-    return $first . $last;
-}
-
 /**
  * @param array      $user          the signed-in user (session)
  * @param array|null $me            GET me

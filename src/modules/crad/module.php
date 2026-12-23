@@ -13,9 +13,18 @@ return [
     'icon' => 'fa-flask',
     'enabled' => true,
     'api_prefix' => 'me/research',
-    'nav' => [
-        ['crad/index.php', 'Research Workspace', 'fa-flask'],
+    // Every step opens from My Research, so the menu needs only these three. The pages in 'nav' keep working:
+    // the page search still finds them, and PORTAL_NEW_DESIGN=0 shows them in the menu again.
+    'menu' => [
+        ['crad/index.php', 'My Research', 'fa-flask'],
         ['crad/calendar.php', 'Calendar', 'fa-calendar-days'],
+        ['crad/library.php', 'Research library', 'fa-book-open'],
+    ],
+    'nav' => [
+        ['crad/index.php', 'My Research', 'fa-flask'],
+        ['crad/calendar.php', 'Calendar', 'fa-calendar-days'],
+        ['crad/step.php?do=consultations', 'Consultation log', 'fa-comments'],
+        ['crad/library.php', 'Research library', 'fa-book-open'],
         ['group' => 'Research Steps', 'icon' => 'fa-list-check', 'items' => [
             ['crad/step.php?do=group', 'Research group', 'fa-user-group'],
             ['crad/step.php?do=proposal', 'Title approval', 'fa-file-signature'],
@@ -47,10 +56,16 @@ return [
         'clearance' => ['label' => 'Research clearance', 'icon' => 'fa-clipboard-check'],
         'revisions' => ['label' => 'Revisions after defense', 'icon' => 'fa-pen-to-square'],
         'repository' => ['label' => 'Research repository', 'icon' => 'fa-box-archive'],
+        'consultations' => ['label' => 'Consultation log', 'icon' => 'fa-comments'],
     ],
-    // Research-statement step key => portal action key.
+    // Steps the student only reads (crad/step.php?do=<key>): there is nothing to send, so they are not actions.
+    'views' => [
+        'assignment' => ['label' => 'Adviser assignment', 'icon' => 'fa-user-check'],
+        'registry' => ['label' => 'Official group number', 'icon' => 'fa-hashtag'],
+    ],
+    // Research-statement step key => portal action or view key.
     'step_actions' => [
-        'group' => 'group', 'assignment' => 'group', 'title' => 'proposal', 'registry' => 'group',
+        'group' => 'group', 'assignment' => 'assignment', 'title' => 'proposal', 'registry' => 'registry',
         'chapters' => 'chapters', 'progress' => 'progress', 'defense' => 'panel',
         'manuscript' => 'manuscript', 'clearance' => 'clearance',
         // Dec 2026 audit (M14, H7): Research 1 clearance, revisions and the repository record.
@@ -74,7 +89,7 @@ return [
                 ][$status] ?? 'Your defense application' . $ref . ' is now ' . $status . '.';
                 return ['Defense application: ' . ($status === 'Rejected' ? 'Returned' : $status), $body];
             case 'research.group_number_assigned':
-                return ['Official group number: ' . ($d['group_number'] ?? ''), 'CRAD gave your group its official number, ' . ($d['group_number'] ?? '') . '. Open the Research Workspace to see your next step.'];
+                return ['Official group number: ' . ($d['group_number'] ?? ''), 'CRAD gave your group its official number, ' . ($d['group_number'] ?? '') . '. Open My Research to see your next step.'];
             case 'research.adviser_assigned':
                 return ['Adviser assigned', ($d['adviser'] ?? 'An adviser') . ' is now the adviser of group ' . ($d['group_number'] ?? '') . '.'];
             case 'submission.reviewed':
@@ -98,11 +113,38 @@ return [
                 ][$result] ?? 'The panel recorded the result of your ' . ($d['defense_type'] ?? 'defense') . '.';
                 return [($d['defense_type'] ?? 'Defense') . ' result: ' . ucwords(strtolower($result)), $text];
             case 'research.revision_status_changed':
+                $returned = ($d['previous_status'] ?? '') === 'Under Review';
+                $after = ($d['defense_type'] ?? '') === 'Pre-Oral' ? 'Proposal Defense' : ($d['defense_type'] ?? 'Final Defense');
                 return ['Revisions: ' . ($d['status'] ?? 'updated'), [
-                    'Needs Revision' => 'Revisions are needed after your Final Defense. Upload the revised manuscript in Revisions after defense.',
-                    'Under Review' => 'CRAD is checking your revised manuscript.',
+                    'Needs Revision' => $returned
+                        ? 'Your revised manuscript needs more changes. Open Revisions after defense to read the remarks and upload it again.'
+                        : 'Revisions are needed after your ' . $after . '. Upload the revised manuscript in Revisions after defense.',
+                    'Under Review' => 'Your revised manuscript is being checked.',
                     'Compliant' => 'Your revisions are complete.',
                 ][$d['status'] ?? ''] ?? 'Your revisions are now ' . ($d['status'] ?? 'updated') . '.'];
+            case 'research.consultation_logged':
+                $day = !empty($d['date']) ? date('M j, Y', strtotime((string) $d['date']) ?: time()) : 'your meeting';
+                if (($d['status'] ?? '') === 'Not correct') {
+                    return ['Consultation not confirmed', 'Your adviser says the entry for ' . $day . ' is not correct: ' . ($d['remarks'] ?? '') . ' Please log it again.'];
+                }
+                return ($d['written_by'] ?? '') === 'adviser'
+                    ? ['New consultation entry', 'Your adviser wrote what you discussed on ' . $day . ' and your next steps.']
+                    : ['Consultation confirmed', 'Your adviser confirmed your entry for ' . $day . '.'];
+            case 'research.change_request_status_changed':
+                $isTitle = ($d['change_type'] ?? '') === 'title';
+                $status = (string) ($d['status'] ?? '');
+                $people = implode(' ', array_filter([
+                    !empty($d['removed']) ? 'Left the group: ' . implode(', ', (array) $d['removed']) . '.' : '',
+                    !empty($d['added']) ? 'Joined the group: ' . implode(', ', (array) $d['added']) . '.' : '',
+                ]));
+                return [($isTitle ? 'New title: ' : 'Change of members: ') . ([
+                    'Pending Adviser' => 'waiting for your adviser', 'Pending CRAD' => 'waiting for CRAD', 'Approved' => 'approved', 'Rejected' => 'not approved',
+                ][$status] ?? $status), [
+                    'Pending Adviser' => 'Your group asked for a new title. Your adviser checks it first, then the CRAD Officer.',
+                    'Pending CRAD' => $isTitle ? 'Your adviser approved the new title. The CRAD Officer checks it next.' : 'Your group asked to change its members. The CRAD Officer is checking it.',
+                    'Approved' => $isTitle ? 'Your research title is now "' . ($d['title'] ?? '') . '". Your group number stays the same.' : 'CRAD changed the members of group ' . ($d['group_number'] ?? '') . '. ' . $people,
+                    'Rejected' => 'Nothing was changed. Reason: ' . ($d['remarks'] ?? ''),
+                ][$status] ?? 'Your request is now ' . $status . '.'];
             case 'manuscript.reviewed':
                 return ['Final manuscript reviewed', 'Version ' . ($d['version'] ?? '') . ' of your final manuscript is now ' . ($d['status'] ?? 'reviewed') . '.'];
             case 'research.coordinator_assigned':

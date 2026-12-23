@@ -1,6 +1,8 @@
 <?php
 /** Defense application (CRAD calls the table "panel requests") (included by crad/step.php). Uses $data from GET me/research/panel. */
+require_once __DIR__ . '/../defense-cards.php';
 $app = $data['application'] ?? null;
+$defenses = $state !== 'locked' ? (portal_api('me/defenses') ?? []) : [];
 $defenseTypes = is_array($data['defense_types'] ?? null) ? $data['defense_types'] : [];
 $maxMb = (int) ($data['max_mb'] ?? 10);
 if (is_array($app)) {
@@ -14,7 +16,7 @@ if (is_array($app)) {
     }
     // Older SMS 2 versions send no eligibility: allow submit, SMS 2 still checks.
     $eligible = !array_key_exists('eligible', $app) || !empty($app['eligible']);
-    $schedule = is_array($app['schedule'] ?? null) ? $app['schedule'] : null;
+    $schedule = !$defenses && is_array($app['schedule'] ?? null) ? $app['schedule'] : null; // the cards above show it with the panel
     $statusNote = [
         'Submitted' => ['Your application was sent. CRAD will review it.', 'fa-hourglass-half'],
         'Under Review' => ['CRAD is reviewing your application.', 'fa-hourglass-half'],
@@ -24,6 +26,12 @@ if (is_array($app)) {
     ][$panelStatus] ?? ['Your application was sent. CRAD will review it and set your defense schedule.', 'fa-hourglass-half'];
 }
 ?>
+<?php if ($defenses): ?>
+<div class="sp-defenses">
+    <div class="sp-section-h"><h2>Schedule and panel</h2></div>
+    <?= portal_defense_cards($defenses) ?>
+</div>
+<?php endif; ?>
 <section class="portal-card">
     <?= portal_step_head('fa-people-group', 'Defense application', $tone, $step, 'Defense') ?>
     <?php if (!is_array($data)): ?>

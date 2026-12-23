@@ -18,10 +18,23 @@ function portal_header(string $title, string $active, array $user, string $lead 
     // Each enabled module (src/modules/*/module.php) adds its own section between Main and Account.
     // The Announcement Bulletin comes first: it is the page students land on after sign-in.
     $nav = [['label' => 'Main'], ['index', 'Announcement Bulletin', 'fa-bullhorn'], ['dashboard', 'Dashboard', 'fa-gauge']];
-    foreach (portal_modules() as $module) {
-        if ($module['nav']) {
+    $more = []; // pages that are not in the menu, for the page search
+    $home = null; // the page a page outside the menu belongs to: [href, label]
+    foreach (portal_modules() as $key => $module) {
+        $items = portal_new_design() && $module['menu'] ? $module['menu'] : $module['nav'];
+        if ($items) {
             $nav[] = ['label' => (string) $module['label']];
-            array_push($nav, ...$module['nav']);
+            array_push($nav, ...$items);
+        }
+        if ($items === $module['menu'] && $items) {
+            $inMenu = array_column($items, 0);
+            foreach ($module['nav'] as $item) {
+                array_push($more, ...array_filter($item['items'] ?? [$item], static fn(array $p): bool => !in_array($p[0], $inMenu, true)));
+            }
+            if (str_starts_with($active, $key . '/') && !in_array(strtok($active, '&'), $inMenu, true)) {
+                $home = [$items[0][0], $items[0][1]];
+                $active = $items[0][0];
+            }
         }
     }
     array_push($nav, ['label' => 'Account'], ['notifications', 'Notifications', 'fa-bell'], ['profile', 'My profile', 'fa-id-card']);
@@ -35,7 +48,6 @@ function portal_header(string $title, string $active, array $user, string $lead 
         $initials .= strtoupper(substr($part, 0, 1));
     }
     $unread = portal_unread_count($user);
-    $crumbs = $active === 'index' ? [] : [$title];
     ?>
 <!DOCTYPE html>
 <html lang="en" data-theme="light" data-bs-theme="light"<?= portal_new_design() ? ' data-ui="daan"' : '' ?>>
@@ -49,9 +61,9 @@ function portal_header(string $title, string $active, array $user, string $lead 
     <link rel="stylesheet" href="assets/vendor/bootstrap/bootstrap.min.css">
     <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="assets/vendor/fonts/inter.css">
-    <link rel="stylesheet" href="assets/css/portal.css?v=12">
+    <link rel="stylesheet" href="assets/css/portal.css?v=15">
     <link rel="stylesheet" href="assets/css/buttons.css?v=1">
-    <?php if (portal_new_design()): ?><link rel="stylesheet" href="assets/css/daan.css?v=1"><?php endif; ?>
+    <?php if (portal_new_design()): ?><link rel="stylesheet" href="assets/css/daan.css?v=3"><?php endif; ?>
 
 </head>
 <body class="sms-app" data-sp-idle="<?= e((string) portal_idle_seconds()) ?>" data-sp-user="<?= e((string) $user['id']) ?>" data-sp-page="<?= e(portal_current_page()) ?>" data-sp-csrf="<?= e(portal_csrf_token()) ?>">
@@ -62,6 +74,7 @@ function portal_header(string $title, string $active, array $user, string $lead 
         <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
         <input type="search" placeholder="Search pages..." aria-label="Search portal pages" autocomplete="off" data-sp-search aria-controls="spSearchList">
         <ul class="sp-search-list" id="spSearchList" hidden></ul>
+        <?php if ($more): ?><template data-sp-more><?php foreach ($more as [$key, $label, $icon]): ?><a href="<?= e($href($key)) ?>"><i class="fa-solid <?= e($icon) ?>"></i><?= e($label) ?></a><?php endforeach; ?></template><?php endif; ?>
     </div>
     <div class="sp-top-right">
         <span class="sp-clock d-none d-md-inline" data-sp-clock><?= e(date('h:i:s A')) ?></span>
@@ -111,55 +124,78 @@ function portal_header(string $title, string $active, array $user, string $lead 
 </nav>
 <div class="sp-content">
     <main class="sp-main">
-        <nav class="sp-crumbs" aria-label="breadcrumb"><a href="index.php" aria-label="Home"><i class="fa-solid fa-house"></i></a><span>/</span><a href="index.php">Student Portal</a><span>/</span><b><?= e($active === 'index' ? 'Announcement Bulletin' : $title) ?></b></nav>
+        <nav class="sp-crumbs" aria-label="breadcrumb"><a href="index.php" aria-label="Home"><i class="fa-solid fa-house"></i></a><span>/</span><a href="index.php">Student Portal</a><span>/</span><?php if ($home): ?><a href="<?= e($home[0]) ?>"><?= e($home[1]) ?></a><span>/</span><?php endif; ?><b><?= e($active === 'index' ? 'Announcement Bulletin' : $title) ?></b></nav>
         <?php if ($band !== null && portal_new_design()): ?>
         <div class="sp-page-head sp-band"><?= $band ?></div>
         <?php else: ?>
         <div class="sp-page-head"><div><h1 class="sp-title"><?= e($title) ?></h1><?php if ($lead !== ''): ?><p class="sp-lead"><?= e($lead) ?></p><?php endif; ?></div></div>
         <?php endif; ?>
-        <?php if ($flash): ?>
-            <div class="alert alert-<?= e($flash['type']) ?>" data-sp-flash="<?= e($flash['type']) ?>"><?= e($flash['message']) ?></div>
-        <?php endif; ?>
-        <?php if (!empty($GLOBALS['portal_stale_at'])): ?>
-            <div class="alert alert-warning d-flex gap-2"><i class="fa-solid fa-plug-circle-exclamation mt-1"></i><span>SMS 2 cannot be reached right now. You are seeing your last known status from <b><?= e(date('M j, Y g:i A', (int) $GLOBALS['portal_stale_at'])) ?></b>. Uploads and forms will work again once it is back.</span></div>
-        <?php endif; ?>
+        <?= portal_alerts($flash) ?>
     <?php
+}
+
+/** The message of the last action, and a warning when SMS 2 is down and the page shows saved data. */
+function portal_alerts(?array $flash): string
+{
+    $html = '';
+    if ($flash) {
+        $html .= '<div class="alert alert-' . e($flash['type']) . '" data-sp-flash="' . e($flash['type']) . '">' . e($flash['message']) . '</div>';
+    }
+    if (!empty($GLOBALS['portal_stale_at'])) {
+        $html .= '<div class="alert alert-warning d-flex gap-2"><i class="fa-solid fa-plug-circle-exclamation mt-1"></i><span>SMS 2 cannot be reached right now. You are seeing your last known status from <b>'
+            . e(date('M j, Y g:i A', (int) $GLOBALS['portal_stale_at'])) . '</b>. Uploads and forms will work again once it is back.</span></div>';
+    }
+    return $html;
+}
+
+/** Says so when a part of the page could not be loaded from SMS 2. */
+function portal_missing_alert(): string
+{
+    if (empty($GLOBALS['portal_api_errors'])) {
+        return '';
+    }
+    return '<div class="alert alert-warning mt-4 small">' . (!empty($GLOBALS['portal_offline'])
+        ? 'SMS 2 cannot be reached right now and there is no saved status for some parts of this page yet. Please try again later.'
+        : 'Some information could not be loaded from SMS 2 right now. Refresh the page to try again.') . '</div>';
 }
 
 function portal_footer(): void
 {
-    if (!empty($GLOBALS['portal_api_errors'])) {
-        echo '<div class="alert alert-warning mt-4 small">' . (!empty($GLOBALS['portal_offline'])
-            ? 'SMS 2 cannot be reached right now and there is no saved status for some parts of this page yet. Please try again later.'
-            : 'Some information could not be loaded from SMS 2 right now. Refresh the page to try again.') . '</div>';
-    }
+    echo portal_missing_alert();
     ?>
     </main>
     <footer class="sp-footer"><span>&copy; <?= e(date('Y')) ?> Bestlink College of the Philippines. All rights reserved.</span><span>BCP Student Portal</span></footer>
 </div>
 <?php /* Shown by assets/js/session.js shortly before an inactive student is signed out. */ ?>
-<div class="modal fade sp-modal sp-idle" id="spIdle" tabindex="-1" role="alertdialog" aria-labelledby="spIdleTitle" aria-describedby="spIdleText" data-bs-backdrop="static" data-bs-keyboard="false" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-body">
-                <div class="sp-idle-clock" data-sp-idle-ring><span data-sp-idle-left aria-hidden="true">2:00</span></div>
-                <h2 id="spIdleTitle">Are you still there?</h2>
-                <p id="spIdleText">You will be signed out because there was no activity. Anything you typed is kept, except chosen files.</p>
-                <div class="sp-idle-actions">
-                    <button type="button" class="btn btn-primary" data-sp-idle-stay>Stay signed in</button>
-                    <button type="button" class="btn btn-link" data-sp-idle-out>Sign out now</button>
-                </div>
-                <div class="visually-hidden" aria-live="assertive" data-sp-idle-say></div>
-            </div>
-        </div>
+<dialog class="sp-idle" id="spIdle" role="alertdialog" aria-labelledby="spIdleTitle" aria-describedby="spIdleText">
+    <div class="sp-idle-clock" data-sp-idle-ring><span data-sp-idle-left aria-hidden="true">2:00</span></div>
+    <h2 id="spIdleTitle">Are you still there?</h2>
+    <p id="spIdleText">You will be signed out because there was no activity. Anything you typed is kept, except chosen files.</p>
+    <div class="sp-idle-actions">
+        <button type="button" class="btn btn-primary" data-sp-idle-stay>Stay signed in</button>
+        <button type="button" class="btn btn-link" data-sp-idle-out>Sign out now</button>
     </div>
-</div>
+    <div class="visually-hidden" aria-live="assertive" data-sp-idle-say></div>
+</dialog>
 <script src="assets/vendor/bootstrap/bootstrap.bundle.min.js"></script>
-<script src="assets/js/portal.js?v=2" defer></script>
-<script src="assets/js/session.js?v=1" defer></script>
+<script src="assets/js/portal.js?v=4" defer></script>
+<script src="assets/js/session.js?v=2" defer></script>
 </body>
 </html>
     <?php
+}
+
+/** Two letters for a round avatar. Titles such as "Dr." are skipped. */
+function portal_initials(string $name): string
+{
+    $parts = preg_split('/\s+/', trim((string) preg_replace('/^(?:Dr|Engr|Mr|Ms|Mrs|Prof)\.?\s+/i', '', trim($name)))) ?: [];
+    $parts = array_values(array_filter($parts, static fn(string $p): bool => $p !== '' && ctype_alpha(mb_substr($p, 0, 1))));
+    if (!$parts) {
+        return '?';
+    }
+    $first = mb_strtoupper(mb_substr($parts[0], 0, 1));
+    $last = count($parts) > 1 ? mb_strtoupper(mb_substr($parts[count($parts) - 1], 0, 1)) : '';
+    return $first . $last;
 }
 
 function portal_status_badge(?string $status): string
@@ -168,7 +204,7 @@ function portal_status_badge(?string $status): string
     $class = 'text-bg-secondary';
     if (preg_match('/approved|accepted|completed|cleared|confirmed|(?<!un)paid|done/', $s)) {
         $class = 'text-bg-success';
-    } elseif (preg_match('/reject|returned|revision|failed|cancel/', $s)) {
+    } elseif (preg_match('/reject|returned|revision|failed|cancel|not correct/', $s)) {
         $class = 'text-bg-danger';
     } elseif (preg_match('/scheduled/', $s)) {
         $class = 'text-bg-info';
