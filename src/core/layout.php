@@ -61,7 +61,7 @@ function portal_header(string $title, string $active, array $user, string $lead 
     <link rel="stylesheet" href="assets/vendor/bootstrap/bootstrap.min.css">
     <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="assets/vendor/fonts/inter.css">
-    <link rel="stylesheet" href="assets/css/portal.css?v=14">
+    <link rel="stylesheet" href="assets/css/portal.css?v=15">
     <link rel="stylesheet" href="assets/css/buttons.css?v=1">
     <?php if (portal_new_design()): ?><link rel="stylesheet" href="assets/css/daan.css?v=3"><?php endif; ?>
 
