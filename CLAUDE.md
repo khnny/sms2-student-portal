@@ -70,8 +70,8 @@ After clearance the work is archived in the repository / publications. A separat
 - `src/modules/<key>/module.php` is each module's contract (sidebar, actions, webhook events, notification text). CRAD is live; Registrar, Payment and Accreditation are stubs with `enabled => false`. Pages of a module live in `<key>/` (for CRAD: `crad/`), start with `require_once __DIR__ . '/../src/core/bootstrap.php';` and use links relative to the portal root (the layout sets `<base href>`).
 - New design: `assets/css/daan.css` (bump its `?v=` in `src/core/layout.php`), `src/core/views/`, `src/modules/crad/step-track.php`; `PORTAL_NEW_DESIGN=0` turns it off.
 - My Research (`crad/index.php`): cards in `src/modules/crad/research-cards.php`; each opens `crad/step.php?do=<key>&view=window` in a window (`assets/js/crad/research-window.js`, `src/modules/crad/step-window.php`). A step has one form file for both the page and the window; form scripts go in `assets/js/crad/step-forms.js`, not inline. A new process needs a card there, a place in the `rw-grid` areas of `daan.css`, and an entry in `nav` of `module.php`.
-- `assets/css/portal.css` (bump the `?v=` in `login.php` and `src/core/layout.php` when it changes), `assets/js/`, `database/portal_db.sql`, `Dockerfile`, `.github/workflows/ci.yml`.
-- The login page copies the SMS 2 login look (same card, font stack, overlay and button). Keep it that way when either changes.
+- `assets/css/portal.css` (bump the `?v=` in `src/core/layout.php` when it changes; `login.php` does not use it), `assets/js/`, `database/portal_db.sql`, `Dockerfile`, `.github/workflows/ci.yml`.
+- The login, code and error pages use `assets/css/bcp-auth.css` and `assets/js/bcp-auth.js`. The same two files are in the SMS 2 repo and must stay identical: change one, copy it to the other, bump `?v=` in `login.php` and `src/core/error-page.php`. Colours are tokens at the top of `bcp-auth.css`.
 
 ## CI and release
 
