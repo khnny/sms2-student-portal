@@ -27,6 +27,7 @@ $endpoints = [
     'progress' => 'me/research/progress', 'panel' => 'me/research/panel', 'manuscript' => 'me/research/manuscript',
     'payment' => 'me/research/payment', 'clearance' => 'me/research/clearance-form',
     'revisions' => 'me/research/revisions', 'repository' => 'me/research/publication',
+    'consultations' => 'me/research/consultations',
 ];
 $images = ['png', 'jpg', 'jpeg'];
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($endpoints[$do])) {
@@ -119,6 +120,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($endpoints[$do])) {
             }
             $file = ['revision_file', portal_upload_from_request('revision_file', 16, ['pdf', 'doc', 'docx'])];
             break;
+        case 'consultations':
+            $form = ($_POST['consult_action'] ?? '') === 'remove'
+                ? ['action' => 'remove', 'id' => (string) (int) ($_POST['consult_id'] ?? 0)]
+                : ['action' => 'add', 'date' => $in('date', 10), 'mode' => $in('mode', 20), 'topics' => $in('topics'), 'next_steps' => $in('next_steps')];
+            break;
         case 'repository':
             portal_redirect(portal_url($self)); // read-only step
     }
@@ -138,6 +144,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($endpoints[$do])) {
             portal_flash((string) ($result['message'] ?? 'Saved.'), 'success');
         }
     } else {
+        if ($do === 'consultations' && $form['action'] === 'add') {
+            $_SESSION['portal_consult_old'] = $form;
+        }
         portal_flash($GLOBALS['portal_api_last_error'] ?? 'That could not be sent right now. Please try again.', 'danger');
     }
     portal_redirect(portal_url($self));
@@ -177,7 +186,7 @@ if (portal_new_design() && is_array($statement) && !empty($statement['steps'])) 
         $isOpen = false; // the step is open, but no chapter can be sent yet: the page says why
     }
     $band = '<div class="sp-band-text"><h1>' . e($isOpen ? portal_step_headline($step) : $action['label']) . '</h1><p>'
-        . e($step ? 'Step ' . $step['no'] . ' of ' . count($statement['steps']) . '. ' . ($isOpen ? portal_step_text($step) : (string) ($step['summary'] ?? '')) : 'Part of the payment and clearance steps.')
+        . e($step ? 'Step ' . $step['no'] . ' of ' . count($statement['steps']) . '. ' . ($isOpen ? portal_step_text($step) : (string) ($step['summary'] ?? '')) : ($do === 'consultations' ? 'What you and your adviser discussed, and what comes next.' : 'Part of the payment and clearance steps.'))
         . '</p></div>' . portal_step_track($statement['steps'], $statement['summary']['next_step'] ?? null, $viewing);
 }
 portal_header($action['label'], $self, $user, $lead, $band);

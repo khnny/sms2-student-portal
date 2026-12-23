@@ -16,6 +16,7 @@ return [
     'nav' => [
         ['crad/index.php', 'Research Workspace', 'fa-flask'],
         ['crad/calendar.php', 'Calendar', 'fa-calendar-days'],
+        ['crad/step.php?do=consultations', 'Consultation log', 'fa-comments'],
         ['group' => 'Research Steps', 'icon' => 'fa-list-check', 'items' => [
             ['crad/step.php?do=group', 'Research group', 'fa-user-group'],
             ['crad/step.php?do=proposal', 'Title approval', 'fa-file-signature'],
@@ -47,6 +48,7 @@ return [
         'clearance' => ['label' => 'Research clearance', 'icon' => 'fa-clipboard-check'],
         'revisions' => ['label' => 'Revisions after defense', 'icon' => 'fa-pen-to-square'],
         'repository' => ['label' => 'Research repository', 'icon' => 'fa-box-archive'],
+        'consultations' => ['label' => 'Consultation log', 'icon' => 'fa-comments'],
     ],
     // Research-statement step key => portal action key.
     'step_actions' => [
@@ -107,6 +109,14 @@ return [
                     'Under Review' => 'Your revised manuscript is being checked.',
                     'Compliant' => 'Your revisions are complete.',
                 ][$d['status'] ?? ''] ?? 'Your revisions are now ' . ($d['status'] ?? 'updated') . '.'];
+            case 'research.consultation_logged':
+                $day = !empty($d['date']) ? date('M j, Y', strtotime((string) $d['date']) ?: time()) : 'your meeting';
+                if (($d['status'] ?? '') === 'Not correct') {
+                    return ['Consultation not confirmed', 'Your adviser says the entry for ' . $day . ' is not correct: ' . ($d['remarks'] ?? '') . ' Please log it again.'];
+                }
+                return ($d['written_by'] ?? '') === 'adviser'
+                    ? ['New consultation entry', 'Your adviser wrote what you discussed on ' . $day . ' and your next steps.']
+                    : ['Consultation confirmed', 'Your adviser confirmed your entry for ' . $day . '.'];
             case 'research.change_request_status_changed':
                 $isTitle = ($d['change_type'] ?? '') === 'title';
                 $status = (string) ($d['status'] ?? '');
