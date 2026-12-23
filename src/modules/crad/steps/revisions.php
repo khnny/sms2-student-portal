@@ -1,12 +1,16 @@
 <?php
 /**
  * Post-defense revisions (included by crad/step.php). Uses $data from GET me/research/revisions:
- * available, can_upload, message, cycle{id, status, official_result, file_name, uploaded_at}, panel_remarks[], max_mb.
+ * available, can_upload, message, cycle{id, status, official_result, file_name, uploaded_at}, panel_remarks[], checklist[], max_mb.
  * Both servers cap one upload at 16 MB, so the form never offers more than that.
  */
 $rev = is_array($data) ? $data : null;
 $revMax = min(16, (int) ($rev['max_mb'] ?? 16));
 $cycle = is_array($rev['cycle'] ?? null) ? $rev['cycle'] : null;
+// One row per panel comment (id, from, comment, answer, done). An older SMS 2 sends none and the remarks are listed as before.
+$checklist = is_array($rev['checklist'] ?? null) ? $rev['checklist'] : [];
+$openItems = array_filter($checklist, static fn(array $c): bool => empty($c['done']));
+$otherRemarks = array_filter($rev['panel_remarks'] ?? [], static fn(array $r): bool => !$checklist || ($r['result'] ?? '') === 'APPROVED');
 ?>
 <section class="portal-card mb-3">
     <div class="d-flex align-items-center gap-3 mb-3">
@@ -36,6 +40,16 @@ $cycle = is_array($rev['cycle'] ?? null) ? $rev['cycle'] : null;
         <?php if (!empty($rev['can_upload'])): ?>
             <form method="post" action="<?= e($self) ?>" enctype="multipart/form-data" data-sp-upload data-max-mb="<?= e((string) $revMax) ?>">
                 <?= portal_csrf_field() ?>
+                <?php if ($openItems): ?>
+                    <p class="fw-semibold mb-1" style="color:var(--ink)">Comments to fix (<?= count($openItems) ?>)</p>
+                    <p class="small text-muted">Write what you changed for each comment and on which page.</p>
+                    <?php foreach ($openItems as $c): $cid = (int) $c['id']; ?>
+                        <div class="mb-3">
+                            <label class="form-label mb-1" for="answer_<?= $cid ?>"><?= e((string) $c['comment']) ?> <span class="text-muted fw-normal small"><?= e((string) $c['from']) ?></span></label>
+                            <textarea class="form-control" id="answer_<?= $cid ?>" name="answers[<?= $cid ?>]" rows="2" minlength="3" maxlength="1000" placeholder="Example: Page 12, rewrote the scope" required><?= e((string) $c['answer']) ?></textarea>
+                        </div>
+                    <?php endforeach; ?>
+                <?php endif; ?>
                 <div class="mb-3">
                     <label class="form-label" for="revision_file">Revised manuscript</label>
                     <label class="sp-drop d-block" for="revision_file">
@@ -54,11 +68,29 @@ $cycle = is_array($rev['cycle'] ?? null) ? $rev['cycle'] : null;
         <?php endif; ?>
     <?php endif; ?>
 </section>
-<?php if (!empty($rev['panel_remarks'])): ?>
+<?php $listed = !empty($rev['can_upload']) ? array_filter($checklist, static fn(array $c): bool => !empty($c['done'])) : $checklist; ?>
+<?php if ($listed): ?>
+    <section class="portal-card mb-3">
+        <div class="sp-section-h"><h2><?= !empty($rev['can_upload']) ? 'Already done' : 'Comments of the panel' ?></h2></div>
+        <ul class="list-unstyled mb-0">
+            <?php foreach ($listed as $c): ?>
+                <li class="d-flex gap-2 mb-3">
+                    <i class="<?= !empty($c['done']) ? 'fa-solid fa-circle-check text-success' : 'fa-regular fa-circle text-muted' ?> mt-1" aria-hidden="true"></i>
+                    <div>
+                        <div class="fw-semibold" style="color:var(--ink)"><?= e((string) $c['comment']) ?><span class="visually-hidden">, <?= !empty($c['done']) ? 'done' : 'being checked' ?></span></div>
+                        <div class="small text-muted"><?= e((string) $c['from']) ?></div>
+                        <?php if ((string) $c['answer'] !== ''): ?><div class="small" style="white-space:pre-line">What you did: <?= e((string) $c['answer']) ?></div><?php endif; ?>
+                    </div>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+    </section>
+<?php endif; ?>
+<?php if ($otherRemarks): ?>
     <section class="portal-card">
         <div class="sp-section-h"><h2>Panel remarks</h2></div>
         <ul class="list-unstyled mb-0">
-            <?php foreach ($rev['panel_remarks'] as $r): ?>
+            <?php foreach ($otherRemarks as $r): ?>
                 <li class="mb-3">
                     <div class="fw-semibold" style="color:var(--ink)"><?= e((string) ($r['from'] ?? 'Panel member')) ?> <?= portal_status_badge($r['result'] ?? null) ?></div>
                     <div class="small text-muted mb-1"><?= e(portal_date($r['at'] ?? null)) ?></div>

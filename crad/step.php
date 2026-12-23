@@ -113,6 +113,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($endpoints[$do])) {
             $file = ['clearance_file', portal_upload_from_request('clearance_file', 10, $images)];
             break;
         case 'revisions':
+            $answers = array_filter((array) ($_POST['answers'] ?? []), 'is_scalar');
+            if ($answers) {
+                $form['answers'] = (string) json_encode((object) array_map(static fn($v): string => mb_substr(trim((string) $v), 0, 1000), $answers));
+            }
             $file = ['revision_file', portal_upload_from_request('revision_file', 16, ['pdf', 'doc', 'docx'])];
             break;
         case 'repository':
