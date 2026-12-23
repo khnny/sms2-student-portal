@@ -12,6 +12,7 @@
  *   enabled     bool     false = hidden everywhere (use for modules not ready yet)
  *   api_prefix  string   where its endpoints live in the SMS 2 API v1, e.g. 'me/research'
  *   nav         array    sidebar entries: [href, label, icon] or ['group' => .., 'icon' => .., 'items' => [...]]
+ *   menu        array    shorter sidebar for the new design (same shape); 'nav' then only feeds the page search
  *   actions     array    student actions: key => [label, icon, path?]
  *                         'path' = SMS 2 page still used for it (opened by open.php);
  *                         no 'path' = the action is done fully inside the portal
@@ -42,7 +43,7 @@ function portal_modules(bool $includeDisabled = false): array
             if (!is_array($m) || empty($m['key'])) {
                 continue;
             }
-            $all[(string) $m['key']] = $m + ['label' => $m['key'], 'icon' => 'fa-cube', 'enabled' => false, 'api_prefix' => '', 'nav' => [], 'actions' => [], 'webhooks' => [], 'message' => null];
+            $all[(string) $m['key']] = $m + ['label' => $m['key'], 'icon' => 'fa-cube', 'enabled' => false, 'api_prefix' => '', 'nav' => [], 'menu' => [], 'actions' => [], 'webhooks' => [], 'message' => null];
         }
     }
     return $includeDisabled ? $all : array_filter($all, static fn(array $m): bool => !empty($m['enabled']));

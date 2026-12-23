@@ -5,7 +5,7 @@ The student-facing portal for SMS 2. It runs as its **own app and deployment**. 
 - **Login:** the portal has its own login page. The student uses their SMS 2 account; the portal sends the password server-to-server to the SMS 2 API (`grant_type=password`), so SMS 2 still checks it with its lockout and Authenticator rules and the portal never stores passwords. Students with an Authenticator enter their 6-digit code (or an emailed code) on the portal too.
 - **Data:** REST API v1 (`me`, research, members, milestones, submissions, feedback, defenses, clearance, announcements, notifications).
 - **Live updates:** SMS 2 sends signed webhooks to `webhook.php`, for example "title approved", "defense rescheduled", "chapter reviewed" or "payment approved". Each one becomes a notification here.
-- **Look:** same as the CRAD (SMS 2) student UI: top bar with clock, dark mode, notifications and user menu; grouped sidebar; Research Hub banner, progress ring and KPI tiles.
+- **Look:** same as the CRAD (SMS 2) student UI: top bar with clock, dark mode, notifications and user menu; sidebar with the main pages only (every research step opens from **My Research**). The blue is the one of the BCP logo.
 - **Actions in the portal:** every CRAD student step is done on `crad/step.php` through the SMS 2 API, so the student never has to open SMS 2: research group, title approval form, Chapters 1-3, progress updates, defense application, final manuscript, college payment and the signed research clearance (`me/research/*`; needs the matching SMS 2 update). CRAD officers, advisers, coordinators, panels and Admin still review everything in SMS 2.
 
 The full contract is in the SMS 2 project: `docs/INTEGRATION-API.md`.
@@ -19,7 +19,7 @@ index.php (bulletin), dashboard.php, login.php, logout.php, notifications.php,
 profile.php, webhook.php, callback.php, open.php   shared portal pages
 
 crad/                        CRAD (Research) pages the student opens
-  index.php                    Research Workspace
+  index.php                    My Research: one card per process, each opens its step in a window
   step.php                     every CRAD step (step.php?do=group, proposal, chapters, ...)
   calendar.php                 Defense schedules, milestone dates and target completion by month
   defenses.php, clearance.php
@@ -58,14 +58,14 @@ Every successful read from the API is saved per student in `portal_api_cache`. I
 | `announcements.php` | Redirect to `index.php` (old address) |
 | `login.php`, `logout.php` | Portal login page (password checked by SMS 2) and sign-out |
 | `callback.php` | Older SMS 2 single sign-on return page, kept for links that still use it |
-| `crad/` | CRAD pages: `index.php` (Research Workspace), `step.php` (every step), `defenses.php`, `clearance.php` |
+| `crad/` | CRAD pages: `index.php` (My Research), `step.php` (every step), `defenses.php`, `clearance.php` |
 | `research.php`, `step.php`, `defenses.php`, `clearance.php` | Old links, redirect to `crad/` |
 | `open.php` | Opens an SMS 2 page with the same login, for a module action that is not in the portal yet (none for CRAD now) |
 | `webhook.php` | Receives SMS 2 webhooks |
 | `src/core/bootstrap.php` | Session, API client, token refresh, last-known-status cache, portal database |
 | `src/core/modules.php` | Module registry (the contract every module follows) |
 | `src/core/layout.php` | Page layout |
-| `src/modules/<key>/` | One folder per module: `module.php`, and for CRAD `steps/*.php` and `research-hub.php` |
+| `src/modules/<key>/` | One folder per module: `module.php`, and for CRAD `steps/*.php`, `research-cards.php` (My Research) and `step-window.php` |
 | `config/config.php`, `config/local.example.php` | Settings |
 | `database/portal_db.sql` | Portal tables (created automatically) |
 

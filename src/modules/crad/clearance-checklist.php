@@ -94,3 +94,13 @@ function portal_clearance_checklist(string $label, array $items, bool $onFormPag
     }
     return $html . '</ul></div>';
 }
+
+/** Who has signed or checked a clearance. @param array $c one entry of "clearances" from GET me/clearance */
+function portal_clearance_signatures(array $c): string
+{
+    $html = '';
+    foreach (['adviser_signed' => 'Adviser signature', 'crad_signed' => 'CRAD signature', 'mis_verified' => 'MIS verified', 'aa_verified' => 'Academic Affairs verified'] as $key => $label) {
+        $html .= '<li class="' . ($c[$key] ? 'ok' : '') . '"><i class="fa-solid ' . ($c[$key] ? 'fa-check' : 'fa-minus') . '" aria-hidden="true"></i>' . e($label) . '<span class="visually-hidden">: ' . ($c[$key] ? 'done' : 'not yet') . '</span></li>';
+    }
+    return '<ul class="sp-checklist mb-3">' . $html . '</ul>';
+}

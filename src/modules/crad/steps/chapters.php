@@ -80,7 +80,7 @@ $canAny = $current !== null;
                 <textarea class="form-control" id="notes" name="notes" rows="3" maxlength="2000" placeholder="What changed in this version?"></textarea>
             </div>
             <div class="sp-note"><i class="fa-solid fa-circle-info mt-1"></i><span>Your file goes straight to SMS 2 for Grammarian evaluation. You get a notification when it is reviewed.</span></div>
-            <div class="d-flex gap-2 justify-content-end mt-4">
+            <div class="d-flex gap-2 justify-content-end mt-4 sp-form-actions">
                 <a href="crad/index.php" class="btn btn-soft">Cancel</a>
                 <button class="btn btn-primary" type="submit"><i class="fa-solid fa-paper-plane me-1"></i>Submit chapter</button>
             </div>
