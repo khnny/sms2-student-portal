@@ -44,7 +44,10 @@
     var list = document.getElementById('spSearchList');
     if (search && list) {
         var pages = [];
-        document.querySelectorAll('.sp-sidebar a.sp-link').forEach(function (a) {
+        // Pages that are not in the menu (the research steps) are listed in a template next to the search box.
+        var more = document.querySelector('[data-sp-more]');
+        var links = Array.prototype.slice.call(document.querySelectorAll('.sp-sidebar a.sp-link'));
+        links.concat(more ? Array.prototype.slice.call(more.content.children) : []).forEach(function (a) {
             var icon = a.querySelector('i');
             pages.push({ href: a.getAttribute('href'), label: a.textContent.trim(), icon: icon ? icon.className : '' });
         });

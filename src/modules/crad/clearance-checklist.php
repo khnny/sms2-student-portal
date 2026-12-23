@@ -58,6 +58,7 @@ function portal_clearance_items(array $stage, ?array $payment, ?array $chapters,
         $paid === 'approved' => $item('done', 'College payment approved', $pay['or_number'] !== '' ? 'Reference no. ' . $pay['or_number'] : ''),
         $viaPms => $item('wait', 'College payment approved', $pay !== null && $pay['remarks'] !== '' ? $pay['remarks'] : 'Every member pays through PMS', $payHref, 'View fees'),
         $paid === 'rejected' => $item('fix', 'College payment approved', $pay['remarks'] !== '' ? 'Returned: ' . $pay['remarks'] : 'Returned, upload the receipt again', $payHref, 'Upload again'),
+        $paid === 'draft' && $pay['locked_reason'] === '' => $item('fix', 'College payment approved', 'Not sent yet: check the O.R. numbers, then send it to Admin', $payHref, 'Finish payment'),
         $paid === 'pending' => $item('wait', 'College payment approved', 'Waiting for Admin to check your receipt'),
         $pay !== null && $pay['locked_reason'] === '' => $item('todo', 'College payment approved', 'No receipt uploaded yet', $payHref, 'Upload receipt'),
         default => $item('locked', 'College payment approved', 'Opens after the items above'),
@@ -92,4 +93,14 @@ function portal_clearance_checklist(string $label, array $items, bool $onFormPag
             . '<span class="sp-req-text"><b>' . e($i['label']) . '</b><span class="visually-hidden">: ' . $words[$i['state']] . '</span>' . ($i['detail'] !== '' ? '<small>' . e($i['detail']) . '</small>' : '') . '</span>' . $link . '</li>';
     }
     return $html . '</ul></div>';
+}
+
+/** Who has signed or checked a clearance. @param array $c one entry of "clearances" from GET me/clearance */
+function portal_clearance_signatures(array $c): string
+{
+    $html = '';
+    foreach (['adviser_signed' => 'Adviser signature', 'crad_signed' => 'CRAD signature', 'mis_verified' => 'MIS verified', 'aa_verified' => 'Academic Affairs verified'] as $key => $label) {
+        $html .= '<li class="' . ($c[$key] ? 'ok' : '') . '"><i class="fa-solid ' . ($c[$key] ? 'fa-check' : 'fa-minus') . '" aria-hidden="true"></i>' . e($label) . '<span class="visually-hidden">: ' . ($c[$key] ? 'done' : 'not yet') . '</span></li>';
+    }
+    return '<ul class="sp-checklist mb-3">' . $html . '</ul>';
 }

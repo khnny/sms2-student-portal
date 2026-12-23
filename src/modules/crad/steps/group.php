@@ -17,7 +17,7 @@ $approved = in_array($data['flow_status'] ?? '', ['approved', 'ready_for_assignm
         <?= portal_empty('Your research group could not be loaded right now. Please refresh the page.') ?>
     <?php else: ?>
         <dl class="sp-facts">
-            <div><dt>Status</dt><dd><?= e($approved ? 'Approved' : $data['status_label']) ?></dd></div>
+            <div><dt>Status</dt><dd><?= e($approved ? 'Approved' : (($step['status'] ?? '') ?: $data['status_label'])) ?></dd></div>
             <?php if ($officialNumber !== ''): ?><div><dt>Official group no.</dt><dd><?= e($officialNumber) ?></dd></div>
             <?php elseif ($data['group_number'] !== ''): ?><div><dt>Group</dt><dd><?= e($data['group_number']) ?></dd></div><?php endif; ?>
             <div><dt>Members needed</dt><dd><?= e($min === $max ? (string) $max : $min . ' to ' . $max) ?></dd></div>
@@ -50,7 +50,7 @@ $approved = in_array($data['flow_status'] ?? '', ['approved', 'ready_for_assignm
                     <label class="form-label" for="incomplete_reason">Reason, if your group has fewer than <?= e((string) $min) ?> members</label>
                     <textarea class="form-control" id="incomplete_reason" name="incomplete_reason" rows="2" maxlength="1000"><?= e($data['incomplete_reason']) ?></textarea>
                 </div>
-                <div class="d-flex gap-2 justify-content-end">
+                <div class="d-flex gap-2 justify-content-end sp-form-actions">
                     <button class="btn btn-soft" type="submit" name="action" value="draft">Save draft</button>
                     <button class="btn btn-primary" type="submit" name="action" value="submit"><i class="fa-solid fa-paper-plane me-1"></i>Submit group</button>
                 </div>

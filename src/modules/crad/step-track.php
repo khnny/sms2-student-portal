@@ -1,7 +1,7 @@
 <?php
 /**
  * The CRAD steps as one line of circles (done, now, later), and a plain sentence for the step the
- * student is on. Used in the blue band of the Dashboard, the Research Workspace and every step page.
+ * student is on. Used in the blue band of the Dashboard and every step page.
  *
  * Data: GET me/research/statement. The number and order of the steps come from SMS 2, so a step
  * added there shows up here by itself.
@@ -41,13 +41,16 @@ function portal_step_headline(array $step): string
         'progress' => ['Send a progress update', 'Your adviser is checking your progress', 'Fix your progress update'],
         'clearance_r1' => ['Finish your Research 1 payment and clearance', 'Your Research 1 clearance is in progress', 'Check your Research 1 payment and clearance'],
         'defense' => ['Apply for your defense', 'Your defense is being arranged', 'Check your defense application'],
-        'revisions' => ['Send your revised manuscript', 'CRAD is checking your revisions', 'Revise your manuscript and send it again'],
+        'revisions' => ['Send your revised manuscript', 'Your revisions are being checked', 'Revise your manuscript and send it again'],
         'manuscript' => ['Send your final manuscript', 'Your final manuscript is being checked', 'Fix your manuscript and send it again'],
         'clearance' => ['Finish your Research 2 payment and clearance', 'Your Research 2 clearance is in progress', 'Check your Research 2 payment and clearance'],
         'repository' => ['CRAD is recording your research', 'CRAD is recording your research', 'CRAD is recording your research'],
     ][$step['key'] ?? ''] ?? array_fill(0, 3, (string) ($step['title'] ?? 'Your next step'));
     if (($step['key'] ?? '') === 'defense' && stripos((string) ($step['status'] ?? ''), 'scheduled') !== false) {
         return 'Your defense is scheduled';
+    }
+    if (($step['key'] ?? '') === 'manuscript' && stripos((string) ($step['status'] ?? ''), 'recommends') !== false) {
+        return 'Work on Chapters 4 and 5';
     }
     return match ($step['state'] ?? '') {
         'waiting' => $wait,
@@ -56,12 +59,17 @@ function portal_step_headline(array $step): string
     };
 }
 
+/** Status of a step from SMS 2, without repeats: it sometimes joins two statuses, such as "Submitted · Submitted". */
+function portal_step_status(array $step): string
+{
+    return ucfirst(implode(', ', array_unique(array_filter(array_map('trim', explode('·', (string) ($step['status'] ?? '')))))));
+}
+
 /** One or two lines under the headline: status from SMS 2, and what to do or the latest remark. */
 function portal_step_text(array $step): string
 {
-    // SMS 2 sometimes joins two statuses, such as "Submitted · Submitted".
-    $status = implode(', ', array_unique(array_filter(array_map('trim', explode('·', (string) ($step['status'] ?? ''))))));
-    $status = $status !== '' ? rtrim(ucfirst($status), '.') . '.' : '';
+    $status = portal_step_status($step);
+    $status = $status !== '' ? rtrim($status, '.') . '.' : '';
     $state = (string) ($step['state'] ?? '');
     $summary = trim((string) ($step['summary'] ?? ''));
     $summary = $summary === '' || in_array($step['key'] ?? '', ['title', 'group'], true) ? '' : rtrim($summary, '.') . '.';
