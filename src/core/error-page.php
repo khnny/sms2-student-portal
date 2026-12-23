@@ -90,20 +90,21 @@ function portal_error_html(int $code, string $detail = '', string $reference = '
 
     $buttons = '';
     if ($info['action'] === 'retry' && ($here !== '' || $previous !== '')) {
-        $buttons = '<a class="primary" href="' . $h($here !== '' ? $here : $previous) . '">Try again</a>'
-            . '<a class="secondary" href="' . $home . '">Go to home page</a>';
+        $buttons = '<a class="bcp-btn bcp-btn--primary" href="' . $h($here !== '' ? $here : $previous) . '">Try again</a>'
+            . '<a class="bcp-btn bcp-btn--secondary" href="' . $home . '">Go to home page</a>';
     } elseif ($info['action'] === 'reopen' && $previous !== '') {
-        $buttons = '<a class="primary" href="' . $h($previous) . '">Open the page again</a>'
-            . '<a class="secondary" href="' . $home . '">Go to home page</a>';
+        $buttons = '<a class="bcp-btn bcp-btn--primary" href="' . $h($previous) . '">Open the page again</a>'
+            . '<a class="bcp-btn bcp-btn--secondary" href="' . $home . '">Go to home page</a>';
     } else {
-        $buttons = '<a class="primary" href="' . $home . '">Go to home page</a>'
-            . ($previous !== '' && $previous !== $here ? '<a class="secondary" href="' . $h($previous) . '">Go back</a>' : '');
+        $buttons = '<a class="bcp-btn bcp-btn--primary" href="' . $home . '">Go to home page</a>'
+            . ($previous !== '' && $previous !== $here ? '<a class="bcp-btn bcp-btn--secondary" href="' . $h($previous) . '">Go back</a>' : '');
     }
 
     $title = $h($title !== '' ? $title : $info['title']);
     $text = $h($detail !== '' ? $detail : $info['text']);
-    $ref = $reference !== '' ? '<p class="ref">Reference <b>' . $h($reference) . '</b></p>' : '';
+    $ref = $reference !== '' ? '<p class="bcp-auth__hint">Reference <b>' . $h($reference) . '</b></p>' : '';
     $year = date('Y');
+    $status = match (true) { $code === 419 => 'expired', $code === 401, $code === 403 => 'locked', $code >= 500, $code === 429 => 'warning', default => 'danger' };
 
     return <<<HTML
 <!DOCTYPE html>
@@ -115,43 +116,28 @@ function portal_error_html(int $code, string $detail = '', string $reference = '
 <title>{$title} | Student Portal</title>
 <link rel="icon" href="{$base}/assets/img/bcp-crest.png" type="image/png">
 <link rel="stylesheet" href="{$base}/assets/vendor/fonts/inter.css">
-<style>
-*{box-sizing:border-box}
-html{color-scheme:light}
-body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.5rem;padding:1.5rem 1.25rem;font-family:Inter,"Segoe UI",Tahoma,sans-serif;color:#0f172a;
-background:#00486f linear-gradient(90deg,rgba(0,38,62,.88),rgba(0,60,97,.8) 46%,rgba(0,110,170,.72)) center/cover no-repeat;
-background-image:linear-gradient(90deg,rgba(0,38,62,.88),rgba(0,60,97,.8) 46%,rgba(0,110,170,.72)),url("{$base}/assets/img/bcp-campus.jpg")}
-main{width:min(760px,100%);min-height:380px;display:grid;grid-template-columns:1.15fr .85fr;border:1px solid rgba(255,255,255,.32);border-radius:18px;overflow:hidden;box-shadow:0 18px 40px rgba(2,10,30,.34)}
-.say{background:#f4faff;padding:2rem 1.9rem;display:flex;flex-direction:column;justify-content:center}
-.say img{width:62px;height:auto;margin-bottom:1.1rem}
-h1{margin:0 0 .6rem;font-size:1.6rem;line-height:1.2;letter-spacing:-.02em;font-weight:800;text-wrap:balance}
-p{margin:0;font-size:1rem;line-height:1.55;color:#475569}
-.go{display:flex;flex-wrap:wrap;gap:.65rem;margin-top:1.5rem}
-.go a{display:inline-flex;align-items:center;min-height:44px;padding:0 1.15rem;border-radius:10px;font-weight:700;font-size:.95rem;text-decoration:none}
-.primary{background:#0077b6;color:#fff}
-.primary:hover{background:#005c91}
-.secondary{background:#fff;color:#0077b6;border:1px solid #b9c7d8}
-.secondary:hover{border-color:#0077b6}
-.go a:focus-visible{outline:3px solid #0093dd;outline-offset:2px}
-.ref{margin-top:1.2rem;font-size:.85rem;color:#5b6879}
-.ref b{color:#0f172a;letter-spacing:.04em}
-.code{display:flex;align-items:center;justify-content:center;color:#fff;font-size:clamp(5rem,13vw,8.25rem);font-weight:800;letter-spacing:-.06em;line-height:1;background:linear-gradient(160deg,rgba(0,72,111,.58),rgba(0,48,78,.44));text-shadow:0 4px 18px rgba(2,8,24,.35)}
-footer{color:#e2e8f0;font-size:.85rem;text-align:center}
-@media (max-width:640px){main{grid-template-columns:1fr;min-height:0}.code{order:-1;padding:1.4rem 0;font-size:5rem}.say{padding:1.5rem 1.35rem 1.7rem}.go a{flex:1 1 auto;justify-content:center}}
-</style>
+<link rel="stylesheet" href="{$base}/assets/css/bcp-auth.css?v=1">
 </head>
-<body>
-<main>
-<div class="say">
-<img src="{$base}/assets/img/bcp-crest.png" alt="Bestlink College of the Philippines">
+<body class="bcp-auth-page">
+<main class="bcp-auth">
+<div class="bcp-auth__card">
+<section class="bcp-auth__panel">
+<div class="bcp-auth__body">
+<div class="bcp-auth__school"><img src="{$base}/assets/img/bcp-crest.png" alt="" width="52" height="61"><span>Bestlink College of the Philippines</span></div>
+<div class="bcp-status is-{$status}"><div class="bcp-status__icon" aria-hidden="true"></div></div>
 <h1>{$title}</h1>
-<p>{$text}</p>
-<div class="go">{$buttons}</div>
-{$ref}
+<p class="bcp-auth__lead">{$text}</p>
+<div class="bcp-auth__content">{$buttons}{$ref}</div>
 </div>
-<div class="code" aria-hidden="true">{$code}</div>
+</section>
+<aside class="bcp-auth__brand" aria-label="About this system">
+<img class="bcp-auth__photo" src="{$base}/assets/img/bcp-campus.jpg" alt="">
+<p class="bcp-auth__number" aria-hidden="true">{$code}</p>
+<p class="bcp-auth__module"><strong>Student Portal</strong> For Bestlink students</p>
+</aside>
+</div>
+<footer class="bcp-auth__footer">&copy; {$year} Bestlink College of the Philippines. All rights reserved.</footer>
 </main>
-<footer>&copy; {$year} Bestlink College of the Philippines. All rights reserved.</footer>
 </body>
 </html>
 HTML;
