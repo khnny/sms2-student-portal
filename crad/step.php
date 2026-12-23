@@ -92,8 +92,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($endpoints[$do])) {
             }
             break;
         case 'payment':
-            $form = ['stage' => $in('stage', 20), 'or_number' => $in('or_number', 60)];
-            $file = ['payment_file', portal_upload_from_request('payment_file', 10, $images)];
+            $numbers = [];
+            foreach ((array) ($_POST['member_or'] ?? []) as $memberId => $number) {
+                $numbers[(string) (int) $memberId] = is_scalar($number) ? mb_substr(trim((string) $number), 0, 80) : '';
+            }
+            $form = ['stage' => $in('stage', 20), 'or_number' => $in('or_number', 60), 'member_or_numbers' => (string) json_encode((object) $numbers)];
+            // No new picture: send the numbers of the receipt that is already uploaded.
+            $doc = $numbers === [] ? portal_upload_from_request('payment_file', 10, $images) : portal_optional_upload('payment_file', 10, $images);
+            $file = $doc === null ? null : ['payment_file', $doc];
             break;
         case 'clearance':
             $form = ['id' => (string) (int) ($_POST['id'] ?? 0)];

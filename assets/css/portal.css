@@ -747,3 +747,8 @@ label.sp-step-body:hover .sp-step-text b { color: var(--sms-primary); }
     .login-heading h1 { font-size: 1.3rem; }
     .login-admit h2 { font-size: 1.7rem; }
 }
+
+/* College payment: one O.R. number per member. */
+.sp-or-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .75rem; align-items: center; margin-bottom: .5rem; }
+.sp-or-row label { overflow-wrap: anywhere; }
+@media (max-width: 575.98px) { .sp-or-row { grid-template-columns: 1fr; gap: .2rem; margin-bottom: .75rem; } }
