@@ -30,7 +30,7 @@ unset($_SESSION['portal_consult_old']);
             </div>
             <div class="mb-3"><label class="form-label" for="consult_topics">What you discussed</label><textarea class="form-control" id="consult_topics" name="topics" rows="3" minlength="5" maxlength="2000" required><?= e((string) ($old['topics'] ?? '')) ?></textarea></div>
             <div class="mb-3"><label class="form-label" for="consult_next">Next steps</label><textarea class="form-control" id="consult_next" name="next_steps" rows="3" minlength="5" maxlength="2000" required><?= e((string) ($old['next_steps'] ?? '')) ?></textarea></div>
-            <div class="text-end"><button class="btn btn-primary" type="submit" name="consult_action" value="add">Save consultation</button></div>
+            <div class="text-end sp-form-actions"><button class="btn btn-primary" type="submit" name="consult_action" value="add">Save consultation</button></div>
         </form>
     <?php endif; ?>
 </section>

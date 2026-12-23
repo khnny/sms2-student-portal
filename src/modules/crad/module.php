@@ -13,8 +13,15 @@ return [
     'icon' => 'fa-flask',
     'enabled' => true,
     'api_prefix' => 'me/research',
+    // Every step opens from My Research, so the menu needs only these three. The pages in 'nav' keep working:
+    // the page search still finds them, and PORTAL_NEW_DESIGN=0 shows them in the menu again.
+    'menu' => [
+        ['crad/index.php', 'My Research', 'fa-flask'],
+        ['crad/calendar.php', 'Calendar', 'fa-calendar-days'],
+        ['crad/library.php', 'Research library', 'fa-book-open'],
+    ],
     'nav' => [
-        ['crad/index.php', 'Research Workspace', 'fa-flask'],
+        ['crad/index.php', 'My Research', 'fa-flask'],
         ['crad/calendar.php', 'Calendar', 'fa-calendar-days'],
         ['crad/step.php?do=consultations', 'Consultation log', 'fa-comments'],
         ['crad/library.php', 'Research library', 'fa-book-open'],
@@ -51,9 +58,14 @@ return [
         'repository' => ['label' => 'Research repository', 'icon' => 'fa-box-archive'],
         'consultations' => ['label' => 'Consultation log', 'icon' => 'fa-comments'],
     ],
-    // Research-statement step key => portal action key.
+    // Steps the student only reads (crad/step.php?do=<key>): there is nothing to send, so they are not actions.
+    'views' => [
+        'assignment' => ['label' => 'Adviser assignment', 'icon' => 'fa-user-check'],
+        'registry' => ['label' => 'Official group number', 'icon' => 'fa-hashtag'],
+    ],
+    // Research-statement step key => portal action or view key.
     'step_actions' => [
-        'group' => 'group', 'assignment' => 'group', 'title' => 'proposal', 'registry' => 'group',
+        'group' => 'group', 'assignment' => 'assignment', 'title' => 'proposal', 'registry' => 'registry',
         'chapters' => 'chapters', 'progress' => 'progress', 'defense' => 'panel',
         'manuscript' => 'manuscript', 'clearance' => 'clearance',
         // Dec 2026 audit (M14, H7): Research 1 clearance, revisions and the repository record.
@@ -77,7 +89,7 @@ return [
                 ][$status] ?? 'Your defense application' . $ref . ' is now ' . $status . '.';
                 return ['Defense application: ' . ($status === 'Rejected' ? 'Returned' : $status), $body];
             case 'research.group_number_assigned':
-                return ['Official group number: ' . ($d['group_number'] ?? ''), 'CRAD gave your group its official number, ' . ($d['group_number'] ?? '') . '. Open the Research Workspace to see your next step.'];
+                return ['Official group number: ' . ($d['group_number'] ?? ''), 'CRAD gave your group its official number, ' . ($d['group_number'] ?? '') . '. Open My Research to see your next step.'];
             case 'research.adviser_assigned':
                 return ['Adviser assigned', ($d['adviser'] ?? 'An adviser') . ' is now the adviser of group ' . ($d['group_number'] ?? '') . '.'];
             case 'submission.reviewed':

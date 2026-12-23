@@ -60,7 +60,7 @@ $otherRemarks = array_filter($rev['panel_remarks'] ?? [], static fn(array $r): b
                     </label>
                     <input class="visually-hidden" type="file" id="revision_file" name="revision_file" accept=".pdf,.doc,.docx" required>
                 </div>
-                <div class="d-flex gap-2 justify-content-end">
+                <div class="d-flex gap-2 justify-content-end sp-form-actions">
                     <a href="crad/index.php" class="btn btn-soft">Cancel</a>
                     <button class="btn btn-primary" type="submit"><i class="fa-solid fa-paper-plane me-1"></i>Send revisions</button>
                 </div>

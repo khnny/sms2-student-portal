@@ -87,7 +87,7 @@ $titleApproved = $sub && strcasecmp((string) $sub['crad_status'], 'Approved') ==
                     <textarea class="form-control" id="justification" name="justification" rows="4" maxlength="5000" required><?= e($val('justification')) ?></textarea>
                 </div>
                 <?= portal_note('The form goes to your adviser, then the coordinator and CRAD. You get a notification at each step.') ?>
-                <div class="d-flex gap-2 justify-content-end mt-4">
+                <div class="d-flex gap-2 justify-content-end mt-4 sp-form-actions">
                     <a href="crad/index.php" class="btn btn-soft">Cancel</a>
                     <button class="btn btn-primary" type="submit"><i class="fa-solid fa-paper-plane me-1"></i><?= !empty($data['is_resubmit']) ? 'Send again to adviser' : 'Send to adviser' ?></button>
                 </div>

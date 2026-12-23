@@ -44,7 +44,10 @@
     var list = document.getElementById('spSearchList');
     if (search && list) {
         var pages = [];
-        document.querySelectorAll('.sp-sidebar a.sp-link').forEach(function (a) {
+        // Pages that are not in the menu (the research steps) are listed in a template next to the search box.
+        var more = document.querySelector('[data-sp-more]');
+        var links = Array.prototype.slice.call(document.querySelectorAll('.sp-sidebar a.sp-link'));
+        links.concat(more ? Array.prototype.slice.call(more.content.children) : []).forEach(function (a) {
             var icon = a.querySelector('i');
             pages.push({ href: a.getAttribute('href'), label: a.textContent.trim(), icon: icon ? icon.className : '' });
         });
@@ -100,16 +103,4 @@
             }
         });
     }
-
-    // College payment: one receipt often covers the whole group, so the first number can be copied to everyone.
-    document.querySelectorAll('[data-sp-or]').forEach(function (box) {
-        var btn = box.querySelector('[data-sp-or-same]');
-        var inputs = box.querySelectorAll('input');
-        if (!btn || inputs.length < 2) return;
-        btn.hidden = false;
-        btn.addEventListener('click', function () {
-            if (!inputs[0].value.trim()) { inputs[0].focus(); return; }
-            inputs.forEach(function (input) { input.value = inputs[0].value.trim(); });
-        });
-    });
 })();

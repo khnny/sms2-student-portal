@@ -45,7 +45,7 @@
                         <?php else: ?>
                             <div class="mb-2"><label class="form-label" for="or_<?= e($p['stage']) ?>">O.R. / reference no. (optional, read from the picture if blank)</label><input class="form-control" id="or_<?= e($p['stage']) ?>" name="or_number" maxlength="60" value="<?= e($p['or_number']) ?>"></div>
                         <?php endif; ?>
-                        <div class="text-end"><button class="btn btn-primary" type="submit"><i class="fa-solid <?= $canSend ? 'fa-paper-plane' : 'fa-upload' ?> me-1"></i><?= $canSend ? 'Send to Admin' : 'Upload payment' ?></button></div>
+                        <div class="text-end sp-form-actions"><button class="btn btn-primary" type="submit"><i class="fa-solid <?= $canSend ? 'fa-paper-plane' : 'fa-upload' ?> me-1"></i><?= $canSend ? 'Send to Admin' : 'Upload payment' ?></button></div>
                     </form>
                 <?php endif; ?>
             </div>

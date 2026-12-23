@@ -5,6 +5,9 @@
  * payment, clearance) is done here through the SMS 2 API; CRAD reviews it in
  * SMS 2. The form for each step is src/modules/crad/steps/<key>.php. An action that still has
  * an SMS 2 'path' (src/modules/crad/module.php) shows its status and opens SMS 2 instead.
+ *
+ * With &view=window the same step comes without the page around it, for its window in My Research
+ * (assets/js/crad/research-window.js). Reading, sending and every check are the same code either way.
  */
 declare(strict_types=1);
 require_once __DIR__ . '/../src/core/bootstrap.php';
@@ -12,13 +15,15 @@ require_once __DIR__ . '/../src/core/layout.php';
 require_once __DIR__ . '/../src/modules/crad/change-request.php';
 $user = portal_require_login();
 
-$actions = portal_sms2_actions();
+require_once __DIR__ . '/../src/modules/crad/step-window.php';
+$actions = portal_sms2_actions() + portal_module('crad')['views'];
 $do = (string) ($_GET['do'] ?? '');
 if (!isset($actions[$do])) {
     portal_redirect(portal_url('crad/index.php'));
 }
 $action = $actions[$do];
-$self = 'crad/step.php?do=' . rawurlencode($do);
+$inWindow = portal_is_fragment();
+$self = 'crad/step.php?do=' . rawurlencode($do) . ($inWindow ? '&view=window' : '');
 
 /* ---------------------------------------------------------------- submit */
 // Each CRAD step has one SMS 2 API endpoint: GET for its state, POST for the student's action.
@@ -154,28 +159,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($endpoints[$do])) {
 
 /* ------------------------------------------------------------------ data */
 $statement = portal_api('me/research/statement');
-$step = null;
-foreach (($statement['steps'] ?? []) as $s) {
-    if (portal_step_for_key((string) $s['key']) === $do) {
-        // Research 1 and Research 2 clearance share this page: show the first one not done yet.
-        if ($step === null || (($step['state'] ?? '') === 'done' && ($s['state'] ?? '') !== 'locked')) {
-            $step = $s;
-        }
-    }
-}
+$step = portal_step_of($do, $statement['steps'] ?? []);
 $data = isset($endpoints[$do]) && empty($action['path']) ? portal_api($endpoints[$do]) : null;
 $chapters = $manuscript = $data;
 // Title and members can still change after the official group number, by request.
 $isOfficial = !in_array(substr(strtoupper((string) ($statement['summary']['group_number'] ?? '')), 0, 4), ['', 'STU-'], true);
 $changes = $isOfficial && in_array($do, ['proposal', 'group'], true) ? portal_api('me/research/change-requests') : null;
 $state = (string) ($step['state'] ?? 'current');
+$status = portal_card_status($do, $statement['steps'] ?? [], [$do => $data]); // the same words as the card of this step
 $tone = ['done' => 'green', 'attention' => 'rose', 'locked' => 'slate', 'waiting' => 'blue', 'current' => 'blue'][$state] ?? 'blue';
 $inPortal = empty($action['path']);
 
 $lead = $step ? 'Step ' . $step['no'] . ' of the CRAD process' . (!empty($step['summary']) ? ' · ' . $step['summary'] : '') : 'CRAD research step';
 $band = null;
-if (portal_new_design() && is_array($statement) && !empty($statement['steps'])) {
-    require_once __DIR__ . '/../src/modules/crad/step-track.php';
+if (!$inWindow && portal_new_design() && is_array($statement) && !empty($statement['steps'])) {
     // College payment has no step of its own in SMS 2: it belongs to the two clearance steps.
     $viewing = $do === 'payment' ? ['clearance_r1', 'clearance'] : array_values(array_filter(
         array_column($statement['steps'], 'key'),
@@ -189,7 +186,22 @@ if (portal_new_design() && is_array($statement) && !empty($statement['steps'])) 
         . e($step ? 'Step ' . $step['no'] . ' of ' . count($statement['steps']) . '. ' . ($isOpen ? portal_step_text($step) : (string) ($step['summary'] ?? '')) : ($do === 'consultations' ? 'What you and your adviser discussed, and what comes next.' : 'Part of the payment and clearance steps.'))
         . '</p></div>' . portal_step_track($statement['steps'], $statement['summary']['next_step'] ?? null, $viewing);
 }
-portal_header($action['label'], $self, $user, $lead, $band);
+// In a window: no records that the form already lists, and no remarks it already quotes.
+$records = $step && !empty($step['list']['rows']) && !($inWindow && in_array($do, ['group', 'chapters', 'progress', 'panel', 'manuscript', 'clearance'], true));
+$remarks = array_slice(array_filter(
+    $step['remarks'] ?? [],
+    static fn(array $r): bool => !$inWindow || $do !== 'proposal' || !in_array($r['from'], ['Adviser', 'Research coordinator'], true)
+), 0, 3);
+$details = array_diff_key(in_array($do, ['group', 'proposal', 'progress'], true) ? (array) ($step['rows'] ?? []) : [], array_flip([
+    'Group reference', 'Sent to adviser', 'Research Adviser', 'Research Coordinator', 'CRAD', // in the form already
+]));
+$details = $inWindow && $state !== 'locked' ? array_filter($details, static fn($v): bool => trim((string) $v) !== '') : [];
+
+if ($inWindow) {
+    portal_window_open($do, $action['label'], $step, count($statement['steps'] ?? []), $status);
+} else {
+    portal_header($action['label'], $self, $user, $lead, $band);
+}
 ?>
 <div class="row g-3 sp-step-page">
     <div class="col-lg-7">
@@ -215,18 +227,24 @@ portal_header($action['label'], $self, $user, $lead, $band);
                 <?php else: ?>
                     <div class="sp-note mb-3"><i class="fa-solid fa-circle-info mt-1"></i><span>This form is still in SMS 2. It opens in this same tab with your same sign-in. Use the back button to come back here.</span></div>
                     <div class="d-flex justify-content-end gap-2">
-                        <a href="crad/index.php" class="btn btn-soft">Back to Research Workspace</a>
+                        <a href="crad/index.php" class="btn btn-soft">Back to My Research</a>
                         <a href="open.php?to=<?= e($do) ?>" class="btn btn-primary"><?= e($step['action']['label'] ?? 'Open ' . strtolower($action['label'])) ?> <i class="fa-solid fa-arrow-right ms-1"></i></a>
                     </div>
                 <?php endif; ?>
             </section>
         <?php endif; ?>
+        <?php if ($status[0] === 'locked' && !empty($statement['steps'])): ?><?= portal_step_before($do, $statement['steps'] ?? []) ?><?php endif; ?>
     </div>
     <div class="col-lg-5">
-        <?php if ($do === 'chapters' && is_array($chapters)): ?>
-            <?= portal_file_size_guide((int) ($chapters['max_mb'] ?? 10)) ?>
+        <?php $guide = $do === 'chapters' && is_array($chapters) ? portal_file_size_guide((int) ($chapters['max_mb'] ?? 10)) : ''; ?>
+        <?= $inWindow ? '' : $guide // in a window the feedback comes first ?>
+        <?php if ($details): ?>
+            <section class="portal-card mb-3">
+                <div class="sp-section-h"><h2>Details</h2></div>
+                <dl class="sp-about"><?php foreach ($details as $label => $value): ?><div><dt><?= e((string) $label) ?></dt><dd><?= e((string) $value) ?></dd></div><?php endforeach; ?></dl>
+            </section>
         <?php endif; ?>
-        <?php if ($step && !empty($step['list']['rows'])): ?>
+        <?php if ($records): ?>
             <section class="portal-card mb-3">
                 <div class="sp-section-h"><h2>Records</h2></div>
                 <div class="table-responsive"><table class="table table-sm align-middle mb-0">
@@ -239,58 +257,20 @@ portal_header($action['label'], $self, $user, $lead, $band);
                 </table></div>
             </section>
         <?php endif; ?>
-        <?php foreach (array_slice($step['remarks'] ?? [], 0, 3) as $r): ?>
+        <?php foreach ($remarks as $r): ?>
             <div class="sp-note mb-2"><i class="fa-regular fa-comment mt-1"></i><span><b><?= e((string) $r['from']) ?>:</b> “<?= e((string) $r['text']) ?>”<?php if (!empty($r['at'])): ?> <span class="text-muted small">· <?= e((string) $r['at']) ?></span><?php endif; ?></span></div>
         <?php endforeach; ?>
+        <?= $inWindow ? $guide : '' ?>
         <?php if (!$step && !$inPortal): ?>
             <section class="portal-card"><?= portal_empty('Your research steps could not be loaded right now.') ?></section>
         <?php endif; ?>
     </div>
 </div>
-<script>
-document.querySelectorAll('[data-sp-upload]').forEach(function (form) {
-    var input = form.querySelector('input[type=file]');
-    var name = form.querySelector('[data-file-name]');
-    var max = parseInt(form.getAttribute('data-max-mb'), 10) * 1024 * 1024;
-    if (!input) { return; }
-    input.addEventListener('change', function () {
-        var f = input.files[0];
-        if (name) { name.textContent = f ? f.name : 'No file selected'; }
-        var tooBig = f && f.size > max;
-        var msg = tooBig ? 'This file is ' + (f.size / 1048576).toFixed(1) + ' MB. The limit is ' + (max / 1048576) + ' MB.' + (document.querySelector('[data-sp-size-guide]') ? ' See "File too big?" on this page to make it smaller.' : '') : '';
-        input.setCustomValidity(msg);
-        var warn = form.querySelector('[data-sp-too-big]');
-        if (!warn) {
-            warn = document.createElement('div');
-            warn.className = 'small text-danger fw-semibold mt-2';
-            warn.setAttribute('data-sp-too-big', '');
-            warn.setAttribute('role', 'alert');
-            input.insertAdjacentElement('afterend', warn);
-        }
-        warn.textContent = msg;
-        warn.hidden = !tooBig;
-    });
-    form.addEventListener('submit', function () {
-        var btn = form.querySelector('button[type=submit]');
-        btn.disabled = true;
-        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Sending…';
-    });
-});
-document.querySelectorAll('[data-sp-chapter]').forEach(function (radio) {
-    radio.addEventListener('change', function () {
-        if (radio.checked) { document.querySelector('[data-sp-chapter-name]').textContent = radio.getAttribute('data-sp-chapter'); }
-    });
-});
-document.querySelectorAll('[data-sp-other]').forEach(function (sel) {
-    var other = document.querySelector(sel.getAttribute('data-sp-other'));
-    var sync = function () { var on = sel.value.indexOf('Others') === 0; other.hidden = !on; other.required = on; };
-    sel.addEventListener('change', sync); sync();
-});
-document.querySelectorAll('[data-sp-print]').forEach(function (btn) {
-    btn.addEventListener('click', function () {
-        var frame = document.querySelector('[data-sp-print-frame="' + btn.getAttribute('data-sp-print') + '"]');
-        if (frame && frame.contentWindow) { frame.contentWindow.focus(); frame.contentWindow.print(); }
-    });
-});
-</script>
+<?php
+if ($inWindow) {
+    portal_window_close();
+    exit;
+}
+?>
+<script src="assets/js/crad/step-forms.js?v=1" defer></script>
 <?php portal_footer();

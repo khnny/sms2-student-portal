@@ -55,11 +55,7 @@ portal_header('Clearance & payment', 'crad/clearance.php', $user, 'Your college 
                 <?php foreach ($data['clearances'] as $n => $c): ?>
                     <div class="<?= $n ? 'border-top pt-3 mt-3' : '' ?>">
                         <div class="d-flex justify-content-between align-items-center"><strong style="color:var(--ink)"><?= e($stage($c['stage'])) ?></strong><?= portal_status_badge($c['status']) ?></div>
-                        <ul class="sp-checklist">
-                            <?php foreach (['adviser_signed' => 'Adviser signature', 'crad_signed' => 'CRAD signature', 'mis_verified' => 'MIS verified', 'aa_verified' => 'Academic Affairs verified'] as $k => $label): ?>
-                                <li class="<?= $c[$k] ? 'ok' : '' ?>"><i class="fa-solid <?= $c[$k] ? 'fa-check' : 'fa-minus' ?>"></i><?= e($label) ?></li>
-                            <?php endforeach; ?>
-                        </ul>
+                        <?= portal_clearance_signatures($c) ?>
                         <?php if (!empty($c['crad_remarks'])): ?><?= portal_note('CRAD: ' . $c['crad_remarks'], 'fa-comment', 'mt-2') ?><?php endif; ?>
                     </div>
                 <?php endforeach; ?>

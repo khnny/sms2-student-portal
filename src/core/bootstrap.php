@@ -283,9 +283,28 @@ function portal_logged_in(): bool
 function portal_require_login(): array
 {
     if (!portal_logged_in()) {
-        portal_redirect(portal_url('login.php'));
+        portal_to_login();
     }
     return $_SESSION['user'];
+}
+
+/**
+ * True when My Research asks for a piece of a page instead of a whole one: a step for its window
+ * (?view=window) or its cards (?view=cards). See assets/js/crad/research-window.js.
+ */
+function portal_is_fragment(): bool
+{
+    return in_array($_GET['view'] ?? '', ['window', 'cards'], true);
+}
+
+/** To the login page. A fragment answers 401 instead, so the login page is never drawn inside a window. */
+function portal_to_login(): never
+{
+    if (portal_is_fragment()) {
+        http_response_code(401);
+        exit;
+    }
+    portal_redirect(portal_url('login.php'));
 }
 
 /** A portal page a student may be sent back to after signing in again, or '' when it is not one. */
@@ -387,7 +406,7 @@ function portal_sign_in_again(?array $error): never
     } else {
         portal_flash('Your session ended. Please sign in again.', 'warning');
     }
-    portal_redirect(portal_url('login.php'));
+    portal_to_login();
 }
 
 /**

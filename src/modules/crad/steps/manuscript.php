@@ -28,7 +28,7 @@
                 <label class="form-label" for="notes">Submission notes (optional)</label>
                 <textarea class="form-control" id="notes" name="notes" rows="3" maxlength="2000"></textarea>
             </div>
-            <div class="d-flex gap-2 justify-content-end">
+            <div class="d-flex gap-2 justify-content-end sp-form-actions">
                 <a href="crad/index.php" class="btn btn-soft">Cancel</a>
                 <button class="btn btn-primary" type="submit"><i class="fa-solid fa-paper-plane me-1"></i>Submit manuscript</button>
             </div>
