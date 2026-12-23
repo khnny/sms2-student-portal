@@ -173,10 +173,32 @@ $codeMinutes = max(1, intdiv((int) ($mfa['code_ttl'] ?? PORTAL_LOGIN_CODE_TTL), 
 $codeUntil = (int) ($mfa['code_until'] ?? 0);
 $codeExpired = $codeUntil > 0 && time() >= $codeUntil;
 $codeNote = match (true) {
-    $codeExpired => 'That code has expired. Get a new one below.',
-    $codeUntil > 0 => 'Use it within ' . $codeMinutes . ' minutes, until ' . date('g:i A', $codeUntil) . '.',
+    $codeExpired => 'That code no longer works. Press "Send a new code" to get another one.',
+    $codeUntil > 0 => 'Use the code within ' . $codeMinutes . ' minutes, until ' . date('g:i A', $codeUntil) . '.',
     default => 'A code works for ' . $codeMinutes . ' minutes only.',
 };
+$byEmail = $mfa !== null && $mfa['method'] === 'email';
+
+/** One message (look: assets/css/bcp-auth.css). The title and icon say what happened, so colour is never the only sign. */
+function portal_login_notice(string $type, string $title, string $text): string
+{
+    $role = in_array($type, ['note', 'pending', 'success'], true) ? 'status' : 'alert';
+    return '<div class="bcp-notice is-' . e($type) . '" role="' . $role . '"><div><strong class="bcp-notice__title">' . e($title) . '</strong>' . e($text) . '</div></div>';
+}
+
+/** @return array{0: string, 1: string} how a flash message is shown: [state, title] */
+function portal_login_flash_look(array $flash, bool $onCode): array
+{
+    $text = (string) $flash['message'];
+    return match (true) {
+        $flash['type'] === 'success' => ['success', 'Signed out'],
+        $flash['type'] === 'info' => ['pending', 'Check your email'],
+        (bool) preg_match('/\b(lock|locked)\b/i', $text) => ['locked', 'Sign-in locked'],
+        (bool) preg_match('/expired|session ended|no activity/i', $text) && !$onCode => ['expired', 'Please sign in again'],
+        $flash['type'] === 'danger' => ['danger', $onCode ? 'Code not accepted' : 'Sign-in failed'],
+        default => ['warning', $onCode ? 'Please wait' : 'Please check this'],
+    };
+}
 $pageTitle = $mfa ? 'Verify sign-in' : 'Sign in';
 ?>
 <!DOCTYPE html>
@@ -189,105 +211,110 @@ $pageTitle = $mfa ? 'Verify sign-in' : 'Sign in';
     <link rel="stylesheet" href="assets/vendor/bootstrap/bootstrap.min.css">
     <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="assets/vendor/fonts/inter.css">
-    <link rel="stylesheet" href="assets/css/portal.css?v=15">
+    <link rel="stylesheet" href="assets/css/bcp-auth.css?v=1">
 </head>
-<body class="portal-login">
-<main class="login-stage">
-<section class="login-card" aria-label="Student Portal sign-in">
-    <div class="login-brand">
-        <img src="assets/img/bcp-crest.png" alt="Bestlink College of the Philippines" class="login-crest" width="82" height="82">
+<body class="bcp-auth-page">
+<main class="bcp-auth">
+<div class="bcp-auth__card">
+<section class="bcp-auth__panel" aria-labelledby="authHeading">
+<div class="bcp-auth__body">
+    <div class="bcp-auth__school">
+        <img src="assets/img/bcp-crest.png" alt="" width="52" height="61">
+        <span>Bestlink College of the Philippines</span>
     </div>
-    <div class="login-heading">
-        <h1><?= $mfa ? 'Verify sign-in' : 'Sign in' ?></h1>
-    </div>
+    <h1 id="authHeading"><?= $mfa ? 'Verify it’s you' : 'Sign in' ?></h1>
+    <p class="bcp-auth__lead">
+        <?php if (!$mfa): ?>
+            Use your BCP student account.
+        <?php elseif ($byEmail): ?>
+            Enter the 6-digit code we emailed<?= !empty($mfa['sent_to']) ? ' to <strong>' . e($mfa['sent_to']) . '</strong>' : '' ?>. It works once.
+        <?php else: ?>
+            Enter the 6-digit code from your <strong>Authenticator</strong> app.
+        <?php endif; ?>
+    </p>
+    <div class="bcp-auth__content">
 
     <?php if ($flash): ?>
-        <div class="alert alert-<?= e($flash['type']) ?> small" role="alert"><?= e($flash['message']) ?></div>
+        <?= portal_login_notice(...[...portal_login_flash_look($flash, $mfa !== null), (string) $flash['message']]) ?>
+    <?php endif; ?>
+    <?php if ($byEmail && $codeExpired): ?>
+        <?= portal_login_notice('expired', 'Code expired', $codeNote) ?>
+    <?php elseif ($byEmail && !$flash): ?>
+        <?= portal_login_notice('pending', 'Check your email', $codeNote) ?>
     <?php endif; ?>
     <?php if ($showChangePassword): ?>
-        <a class="btn btn-outline-primary w-100 mb-3" href="<?= e(PORTAL_SMS2_URL . '/login/login.php') ?>">
-            <i class="fa-solid fa-key me-2"></i>Set a new password
-        </a>
+        <div class="bcp-auth__field"><a class="bcp-btn bcp-btn--secondary" href="<?= e(PORTAL_SMS2_URL . '/login/login.php') ?>">Set a new password</a></div>
     <?php endif; ?>
 
     <?php if ($mfa): ?>
         <form method="POST" novalidate>
             <?= portal_csrf_field() ?>
             <input type="hidden" name="action" value="code">
-            <div class="login-step mb-3">
-                <i class="fa-solid <?= $mfa['method'] === 'email' ? 'fa-envelope' : 'fa-shield-halved' ?>"></i>
-                <div>
-                    <strong>Two-step verification</strong>
-                    <div class="small text-muted">
-                        <?= $mfa['method'] === 'email'
-                            ? 'Enter the 6-digit code we emailed' . (!empty($mfa['sent_to']) ? ' to ' . e($mfa['sent_to']) : '') . '.'
-                            : 'Enter the 6-digit code from your Authenticator app.' ?>
-                    </div>
-                    <?php if ($mfa['method'] === 'email'): ?>
-                        <div class="login-ttl<?= $codeExpired ? ' is-over' : '' ?>"><i class="fa-regular fa-clock" aria-hidden="true"></i><?= e($codeNote) ?></div>
-                    <?php endif; ?>
-                </div>
-            </div>
-            <div class="mb-3">
-                <label class="form-label" for="code">Verification code <span class="login-req">*</span></label>
-                <input class="form-control login-code" id="code" name="code" type="text" inputmode="numeric"
+            <div class="bcp-auth__field">
+                <label class="form-label" for="code"><?= $byEmail ? 'Email code' : 'Authenticator code' ?></label>
+                <input class="form-control bcp-otp-single" id="code" name="code" type="text" inputmode="numeric" data-otp-boxes
                        autocomplete="one-time-code" pattern="[0-9 ]*" maxlength="7" placeholder="123456" required autofocus>
+                <?php if ($byEmail && $flash && !$codeExpired): ?><p class="bcp-auth__hint"><?= e($codeNote) ?></p><?php endif; ?>
             </div>
-            <button class="btn btn-primary w-100" type="submit">Verify and sign in</button>
+            <button class="bcp-btn bcp-btn--primary" type="submit" data-loading="Checking code...">Verify and sign in</button>
         </form>
-        <div class="d-flex justify-content-between align-items-center mt-3 small">
-            <form method="POST" class="m-0">
-                <?= portal_csrf_field() ?>
-                <?php if ($mfa['method'] === 'email' && !in_array('authenticator', $mfa['methods'] ?? ['authenticator'], true)): ?>
-                    <input type="hidden" name="action" value="email">
-                    <button class="btn btn-link btn-sm p-0" type="submit">Send a new code</button>
-                <?php elseif ($mfa['method'] === 'email'): ?>
-                    <input type="hidden" name="action" value="use_authenticator">
-                    <button class="btn btn-link btn-sm p-0" type="submit">Use Authenticator app</button>
-                <?php else: ?>
-                    <input type="hidden" name="action" value="email">
-                    <button class="btn btn-link btn-sm p-0" type="submit">Email me a code instead</button>
-                <?php endif; ?>
-            </form>
-            <form method="POST" class="m-0">
+        <form method="POST">
+            <?= portal_csrf_field() ?>
+            <?php if ($byEmail && !in_array('authenticator', $mfa['methods'] ?? ['authenticator'], true)): ?>
+                <input type="hidden" name="action" value="email">
+                <button class="bcp-btn bcp-btn--secondary" type="submit" data-loading="Sending code...">Send a new code</button>
+            <?php elseif ($byEmail): ?>
+                <input type="hidden" name="action" value="use_authenticator">
+                <button class="bcp-btn bcp-btn--secondary" type="submit">Use Authenticator app</button>
+            <?php else: ?>
+                <input type="hidden" name="action" value="email">
+                <button class="bcp-btn bcp-btn--secondary" type="submit" data-loading="Sending code...">Email me a code instead</button>
+            <?php endif; ?>
+        </form>
+        <div class="bcp-auth__links">
+            <form method="POST">
                 <?= portal_csrf_field() ?>
                 <input type="hidden" name="action" value="cancel">
-                <button class="btn btn-link btn-sm p-0 text-muted" type="submit">Back</button>
+                <button class="bcp-link" type="submit">Back to sign in</button>
             </form>
         </div>
     <?php else: ?>
         <form method="POST" novalidate>
             <?= portal_csrf_field() ?>
             <input type="hidden" name="action" value="password">
-            <div class="mb-3">
-                <label class="form-label" for="username">Email or student number <span class="login-req">*</span></label>
+            <div class="bcp-auth__field">
+                <label class="form-label" for="username">Email or student number <span class="bcp-auth__req">*</span></label>
                 <input class="form-control" id="username" name="username" type="text" autocomplete="username"
                        value="<?= e($lastUsername) ?>" placeholder="Email or student number" required <?= $lastUsername === '' ? 'autofocus' : '' ?>>
             </div>
-            <div class="mb-4">
-                <label class="form-label" for="password">Password <span class="login-req">*</span></label>
-                <div class="login-pw">
+            <div class="bcp-auth__field">
+                <label class="form-label" for="password">Password <span class="bcp-auth__req">*</span></label>
+                <div class="password-group">
                     <input class="form-control" id="password" name="password" type="password" autocomplete="current-password"
                            placeholder="Enter your password" required <?= $lastUsername !== '' ? 'autofocus' : '' ?>>
-                    <button class="login-eye" type="button" id="togglePassword" aria-label="Show password">
+                    <button class="password-toggle" type="button" id="togglePassword" aria-label="Show password">
                         <i class="fa-regular fa-eye"></i>
                     </button>
                 </div>
             </div>
-            <button class="btn btn-primary w-100" type="submit">Sign In</button>
+            <button class="bcp-btn bcp-btn--primary" type="submit" data-loading="Signing in...">Sign In</button>
         </form>
-        <div class="login-links">
-            <a href="<?= e($forgotUrl) ?>">Forgot password?</a>
+        <div class="bcp-auth__links">
+            <a class="bcp-link" href="<?= e($forgotUrl) ?>">Forgot password?</a>
         </div>
     <?php endif; ?>
-</section>
-<aside class="login-side" aria-label="Student Management System">
-    <div class="login-admit">
-        <h2>Student Management System</h2>
     </div>
+</div>
+</section>
+<aside class="bcp-auth__brand" aria-label="About this system">
+    <img class="bcp-auth__photo" src="assets/img/bcp-campus.jpg" alt="">
+    <p class="bcp-auth__system">Student Management System</p>
+    <p class="bcp-auth__module"><strong>Student Portal</strong> For Bestlink students</p>
 </aside>
+</div>
+<footer class="bcp-auth__footer">&copy; <?= e(date('Y')) ?> Bestlink College of the Philippines. All rights reserved.</footer>
 </main>
-<footer class="login-footer">&copy; <?= e(date('Y')) ?> Bestlink College of the Philippines. All rights reserved.</footer>
+<script src="assets/js/bcp-auth.js?v=1"></script>
 <script>
 (function () {
     var btn = document.getElementById('togglePassword');

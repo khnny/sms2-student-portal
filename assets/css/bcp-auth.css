@@ -1,0 +1,321 @@
+/*
+ * BCP sign-in design system: sign in, verification codes, forgot / reset / change password, status and error pages.
+ *
+ * The SAME file is kept in both systems, so they look alike without loading anything from each other:
+ *   SMS 2 / CRAD    assets/css/bcp-auth.css   (its own widgets are matched in assets/css/auth-pages.css)
+ *   Student Portal  assets/css/bcp-auth.css
+ * Change one, copy it to the other, and bump the ?v= where it is linked.
+ *
+ * Page:  body.bcp-auth-page > main.bcp-auth > .bcp-auth__card > .bcp-auth__panel (form) + .bcp-auth__brand (campus)
+ * To change a colour, change it in section 1 only.
+ */
+
+@font-face { font-family: Lexend; font-weight: 600; font-display: swap; src: url("../vendor/fonts/lexend/Lexend-SemiBold.woff2") format("woff2"); }
+
+/* ---- 1. Tokens ---------------------------------------------------------- */
+.bcp-auth-page {
+    /* Brand. The crest itself is #0093dd, #29166e, #da251c and #c1c1c1. */
+    --bcp-deep: #173d78;        /* main buttons, headings */
+    --bcp-deep-hover: #102d5b;
+    --bcp-royal: #0077b6;       /* links, focus. The crest's sky blue, darkened until it reads on white */
+    --bcp-sky: #0093dd;         /* the crest's sky blue, for shapes only */
+    --bcp-maroon: #791f3b;      /* small accents */
+    --bcp-gold: #d6ad48;        /* small accents */
+    --bcp-soft: #f3f6fa;
+    --bcp-white: #ffffff;
+
+    /* What the parts use */
+    --auth-page: var(--bcp-soft);
+    --auth-surface: var(--bcp-white);
+    --auth-ink: #14243d;
+    --auth-heading: var(--bcp-deep);
+    --auth-muted: #51607a;
+    --auth-line: #d5deea;
+    --auth-field-line: #8291a8;
+    --auth-field: var(--bcp-white);
+    --auth-link: var(--bcp-royal);
+    --auth-link-hover: var(--bcp-deep);
+    --auth-tint: #eaf3fa;
+    --auth-btn: var(--bcp-deep);
+    --auth-btn-hover: var(--bcp-deep-hover);
+    --auth-btn-ink: var(--bcp-white);
+    --auth-btn-off: #dde4ee;
+    --auth-btn-off-ink: #566479;
+    --auth-ring: 0 0 0 3px rgba(0, 119, 182, .28);
+
+    /* States: text, background, border. Each one also has its own icon and title. */
+    --auth-info: #174a7c;     --auth-info-bg: #eaf3fa;     --auth-info-line: #b5d4ea;
+    --auth-success: #17653a;  --auth-success-bg: #ebf7f0;  --auth-success-line: #addcc0;
+    --auth-warning: #7a4b00;  --auth-warning-bg: #fdf5e2;  --auth-warning-line: #e8cd8c;
+    --auth-danger: #a3182b;   --auth-danger-bg: #fdeff0;   --auth-danger-line: #efb9bf;
+
+    /* Type and sizes */
+    --auth-font: Inter, "Segoe UI", Tahoma, sans-serif;
+    --auth-font-display: Lexend, Inter, "Segoe UI", sans-serif;
+    --auth-control: 46px;
+    --auth-radius: 10px;
+    --auth-radius-card: 20px;
+    --auth-gap: 1.125rem;
+    --auth-shadow: 0 1px 2px rgba(20, 36, 61, .06), 0 20px 48px -16px rgba(20, 36, 61, .22);
+}
+
+[data-theme="dark"] .bcp-auth-page {
+    --auth-page: #0b1526;
+    --auth-surface: #13213a;
+    --auth-ink: #e6edf7;
+    --auth-heading: #f2f6fc;
+    --auth-muted: #a9b8cf;
+    --auth-line: #2b3d5c;
+    --auth-field-line: #6b7f9f;
+    --auth-field: #0e1a2f;
+    --auth-link: #7cc4ee;
+    --auth-link-hover: #b3ddf6;
+    --auth-tint: #1b2e4e;
+    --auth-btn: #0077b6;
+    --auth-btn-hover: #006aa3;
+    --auth-btn-off: #263754;
+    --auth-btn-off-ink: #a5b4cb;
+    --auth-ring: 0 0 0 3px rgba(124, 196, 238, .38);
+    --auth-info: #b3ddf6;     --auth-info-bg: #15304c;     --auth-info-line: #2d5a80;
+    --auth-success: #a4e3bd;  --auth-success-bg: #143528;  --auth-success-line: #2c6a4b;
+    --auth-warning: #f3d794;  --auth-warning-bg: #37301b;  --auth-warning-line: #6f5c28;
+    --auth-danger: #ffb8c0;   --auth-danger-bg: #3d1d28;   --auth-danger-line: #7c3543;
+    --auth-shadow: 0 20px 48px -16px rgba(0, 0, 0, .6);
+}
+
+/* ---- 2. Page and card --------------------------------------------------- */
+body.bcp-auth-page {
+    margin: 0; padding: 0; min-height: 100vh; min-height: 100dvh; display: block;
+    background: var(--auth-page); color: var(--auth-ink);
+    font-family: var(--auth-font); font-size: 1rem; line-height: 1.5; overflow-x: hidden;
+}
+.bcp-auth, .bcp-auth *, .bcp-auth *::before, .bcp-auth *::after { box-sizing: border-box; }
+.bcp-auth {
+    min-height: 100vh; min-height: 100dvh; padding: 2rem 1.5rem 1.25rem;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.25rem;
+}
+.bcp-auth__card {
+    width: min(960px, 100%); min-height: 640px;
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "form brand";
+    background: var(--auth-surface); border: 1px solid var(--auth-line);
+    border-radius: var(--auth-radius-card); box-shadow: var(--auth-shadow); overflow: hidden;
+}
+.bcp-auth__panel { grid-area: form; display: flex; align-items: center; justify-content: center; padding: 2.5rem 2rem; }
+.bcp-auth__body { width: 100%; max-width: 368px; min-width: 0; }
+
+/* Crest beside the college name: the same first line on every page */
+.bcp-auth__school {
+    display: flex; align-items: center; gap: .75rem; margin-bottom: 1.5rem;
+    color: var(--auth-ink); font-size: .9375rem; font-weight: 600; line-height: 1.3;
+}
+.bcp-auth__school img { width: 52px; height: auto; flex: none; }
+.bcp-auth__school span { max-width: 12em; }
+
+.bcp-auth-page .bcp-auth h1 {
+    margin: 0; color: var(--auth-heading); font-family: var(--auth-font-display);
+    font-size: 1.625rem; font-weight: 600; line-height: 1.2; letter-spacing: -.01em; text-wrap: balance;
+}
+.bcp-auth-page .bcp-auth .bcp-auth__lead { margin: .5rem 0 0; color: var(--auth-muted); font-size: .9375rem; line-height: 1.5; overflow-wrap: anywhere; }
+.bcp-auth__lead strong { color: var(--auth-ink); font-weight: 600; }
+.bcp-auth__content { margin-top: 1.375rem; }
+
+/* Campus side */
+.bcp-auth__brand {
+    grid-area: brand; position: relative; overflow: hidden; isolation: isolate;
+    display: flex; flex-direction: column; justify-content: flex-end; padding: 2.5rem 2.5rem 7rem; /* the title sits at the same height with or without a link under it */
+    background: var(--bcp-deep); color: var(--bcp-white);
+}
+.bcp-auth__photo { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: 66% 50%; }
+.bcp-auth__brand::before {
+    content: ""; position: absolute; inset: 0; z-index: -1;
+    background: linear-gradient(180deg, rgba(16, 45, 91, .62) 0%, rgba(16, 45, 91, .8) 45%, rgba(12, 33, 69, .95) 100%);
+}
+/* The white ribbon that crosses the corner of the crest */
+.bcp-auth__brand::after {
+    content: ""; position: absolute; top: 46px; right: -64px; width: 260px; height: 20px; transform: rotate(38deg);
+    background: linear-gradient(var(--bcp-maroon) 0 4px, var(--bcp-white) 4px 16px, var(--bcp-maroon) 16px);
+}
+.bcp-auth__system {
+    margin: 0; max-width: 9em; color: var(--bcp-white); font-family: var(--auth-font-display);
+    font-size: 2.25rem; font-weight: 600; line-height: 1.12; letter-spacing: -.015em; text-wrap: balance;
+}
+.bcp-auth__module { margin: 1rem 0 0; padding-left: .875rem; border-left: 3px solid var(--bcp-gold); color: #dfe8f5; font-size: .9375rem; line-height: 1.45; }
+.bcp-auth__module strong { display: block; color: var(--bcp-white); font-weight: 600; }
+.bcp-auth__number { margin: 0; color: var(--bcp-white); font-family: var(--auth-font-display); font-size: 6.5rem; font-weight: 600; line-height: 1; letter-spacing: -.04em; }
+
+/* A link for visitors, over the campus side (it comes after the form in reading order) */
+.bcp-auth__cta { grid-area: brand; align-self: end; justify-self: start; z-index: 1; margin: 0 2.5rem 2.5rem; }
+.bcp-auth__cta a {
+    display: inline-flex; align-items: center; min-height: 44px; padding: .5rem 1.125rem;
+    border: 1px solid rgba(255, 255, 255, .6); border-radius: var(--auth-radius);
+    background: rgba(12, 33, 69, .45); color: var(--bcp-white); font-size: .9375rem; font-weight: 600; text-decoration: none;
+    transition: background-color .15s ease, color .15s ease;
+}
+.bcp-auth__cta a:hover { background: var(--bcp-white); color: var(--bcp-deep); }
+.bcp-auth__cta a:focus-visible { outline: 3px solid var(--bcp-gold); outline-offset: 2px; }
+
+.bcp-auth__footer { margin: 0; color: var(--auth-muted); font-size: .8125rem; line-height: 1.6; text-align: center; }
+.bcp-auth__footer a { color: var(--auth-link); }
+
+/* ---- 3. Fields ---------------------------------------------------------- */
+.bcp-auth__field { margin-bottom: var(--auth-gap); }
+.bcp-auth-page .bcp-auth .form-label { display: block; margin: 0 0 .375rem; color: var(--auth-ink); font-size: .875rem; font-weight: 600 !important; line-height: 1.4; }
+.bcp-auth__req { color: var(--auth-danger); }
+.bcp-auth-page .bcp-auth .form-control {
+    width: 100%; height: auto; min-height: var(--auth-control); padding: .625rem .875rem;
+    border: 1px solid var(--auth-field-line) !important; border-radius: var(--auth-radius) !important;
+    background: var(--auth-field) !important; color: var(--auth-ink) !important; -webkit-text-fill-color: currentColor;
+    font-family: var(--auth-font); font-size: 1rem; font-weight: 500; line-height: 1.4; box-shadow: none !important;
+    transition: border-color .15s ease, box-shadow .15s ease;
+}
+.bcp-auth-page .bcp-auth .form-control::placeholder { color: var(--auth-muted) !important; -webkit-text-fill-color: currentColor; font-weight: 400; opacity: 1; }
+.bcp-auth-page .bcp-auth .form-control:focus { border-color: var(--bcp-royal) !important; box-shadow: var(--auth-ring) !important; outline: 0; }
+.bcp-auth-page .bcp-auth .form-control.is-invalid { border-color: var(--auth-danger) !important; background-image: none !important; }
+.bcp-auth-page .bcp-auth .form-control:disabled { background: var(--auth-page) !important; color: var(--auth-muted) !important; opacity: 1; }
+.bcp-auth-page .bcp-auth .form-control:-webkit-autofill { -webkit-text-fill-color: var(--auth-ink); box-shadow: 0 0 0 100px var(--auth-field) inset !important; }
+.bcp-auth__hint { margin: .375rem 0 0; color: var(--auth-muted); font-size: .8125rem; line-height: 1.45; }
+
+/* Show / hide password */
+.bcp-auth-page .bcp-auth .password-group { position: relative; display: block; width: 100%; }
+.bcp-auth-page .bcp-auth .password-group .form-control { padding-right: 3.25rem; }
+.bcp-auth-page .bcp-auth .password-toggle {
+    position: absolute; top: 50%; right: 5px; z-index: 5; width: 38px; height: 38px; padding: 0; transform: translateY(-50%);
+    display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 8px;
+    background: transparent; color: var(--auth-muted) !important; font-size: 1.0625rem; line-height: 1; cursor: pointer;
+}
+.bcp-auth-page .bcp-auth .password-toggle:hover { background: var(--auth-tint); color: var(--auth-link) !important; }
+.bcp-auth-page .bcp-auth .password-toggle:focus-visible { outline: 2px solid var(--auth-link); outline-offset: 0; }
+
+/* Six-digit code. .sms-otp-* and .forgot-otp-* are the names the SMS 2 scripts look for. */
+.bcp-auth-page .bcp-auth :is(.bcp-otp, .sms-otp-boxes, .forgot-otp-boxes) { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .5rem; margin: 0; }
+.bcp-auth-page .bcp-auth :is(.bcp-otp__digit, .sms-otp-box, .forgot-otp-digit) {
+    width: 100%; max-width: none; height: 56px; min-height: 0; padding: 0;
+    border: 1px solid var(--auth-field-line) !important; border-radius: var(--auth-radius) !important;
+    background: var(--auth-field) !important; color: var(--auth-ink) !important; -webkit-text-fill-color: currentColor; caret-color: var(--bcp-royal);
+    font-family: var(--auth-font); font-size: 1.5rem; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1; letter-spacing: 0; text-align: center;
+    box-shadow: none !important; transition: border-color .15s ease, box-shadow .15s ease;
+}
+.bcp-auth-page .bcp-auth :is(.bcp-otp__digit, .sms-otp-box, .forgot-otp-digit).is-filled { border-color: var(--bcp-royal) !important; background: var(--auth-tint) !important; }
+.bcp-auth-page .bcp-auth :is(.bcp-otp__digit, .sms-otp-box, .forgot-otp-digit).is-invalid { border-color: var(--auth-danger) !important; }
+.bcp-auth-page .bcp-auth :is(.bcp-otp__digit, .sms-otp-box, .forgot-otp-digit):focus { border-color: var(--bcp-royal) !important; box-shadow: var(--auth-ring) !important; outline: 0; }
+.bcp-auth-page .bcp-auth :is(.bcp-otp__digit, .sms-otp-box, .forgot-otp-digit):disabled { border-color: var(--auth-line) !important; background: var(--auth-page) !important; }
+.bcp-auth-page .bcp-auth .bcp-otp-single { font-size: 1.25rem; letter-spacing: .3em; text-align: center; font-variant-numeric: tabular-nums; } /* without JavaScript */
+
+.bcp-auth-page .bcp-auth .form-check { display: flex; align-items: flex-start; gap: .625rem; min-height: 0; margin: 0 0 var(--auth-gap); padding: 0; }
+.bcp-auth-page .bcp-auth .form-check-input { flex: none; float: none; width: 20px; height: 20px; margin: 1px 0 0; border: 1px solid var(--auth-field-line); border-radius: 5px; background-color: var(--auth-field); }
+.bcp-auth-page .bcp-auth .form-check-input:checked { border-color: var(--auth-btn); background-color: var(--auth-btn); }
+.bcp-auth-page .bcp-auth .form-check-input:focus { border-color: var(--bcp-royal); box-shadow: var(--auth-ring); }
+.bcp-auth-page .bcp-auth .form-check-label { color: var(--auth-muted); font-size: .875rem; line-height: 1.45; }
+
+/* ---- 4. Buttons and links ----------------------------------------------- */
+.bcp-auth-page .bcp-auth .bcp-btn {
+    display: flex; align-items: center; justify-content: center; gap: .5rem; width: 100%; min-height: var(--auth-control); margin: 0; padding: .625rem 1.125rem;
+    border: 1px solid transparent; border-radius: var(--auth-radius); font-family: var(--auth-font); font-size: .9375rem; font-weight: 600; line-height: 1.3;
+    text-align: center; text-decoration: none; cursor: pointer; box-shadow: none; transition: background-color .15s ease, border-color .15s ease;
+}
+.bcp-auth-page .bcp-auth .bcp-btn + .bcp-btn, .bcp-auth-page .bcp-auth form + form .bcp-btn { margin-top: .625rem; }
+.bcp-auth-page .bcp-auth .bcp-btn--primary { background: var(--auth-btn); color: var(--auth-btn-ink); }
+.bcp-auth-page .bcp-auth .bcp-btn--primary:hover { background: var(--auth-btn-hover); color: var(--auth-btn-ink); }
+.bcp-auth-page .bcp-auth .bcp-btn--secondary { border-color: var(--auth-field-line); background: var(--auth-surface); color: var(--auth-heading); }
+.bcp-auth-page .bcp-auth .bcp-btn--secondary:hover { border-color: var(--bcp-royal); background: var(--auth-tint); }
+.bcp-auth-page .bcp-auth .bcp-btn:focus-visible { outline: 3px solid var(--bcp-sky); outline-offset: 2px; }
+.bcp-auth-page .bcp-auth .bcp-btn:is(:disabled, .disabled):not(.is-loading) { border-color: transparent; background: var(--auth-btn-off); color: var(--auth-btn-off-ink); cursor: not-allowed; opacity: 1; }
+.bcp-auth-page .bcp-auth .bcp-btn.is-loading { cursor: progress; opacity: 1; }
+.bcp-auth-page .bcp-auth .bcp-btn.is-loading::before, .bcp-spinner {
+    content: ""; flex: none; width: 18px; height: 18px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: bcp-spin .8s linear infinite;
+}
+@keyframes bcp-spin { to { transform: rotate(360deg); } }
+
+.bcp-auth__links { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem 1rem; margin-top: 1rem; }
+.bcp-auth__links form { margin: 0; }
+.bcp-auth-page .bcp-auth .bcp-link {
+    display: inline-flex; align-items: center; min-height: 36px; padding: 0; border: 0; border-radius: 4px; background: none;
+    color: var(--auth-link); font-family: var(--auth-font); font-size: .9375rem; font-weight: 600; line-height: 1.4; text-decoration: none; cursor: pointer;
+}
+.bcp-auth-page .bcp-auth .bcp-link:hover { color: var(--auth-link-hover); text-decoration: underline; text-underline-offset: 3px; }
+.bcp-auth-page .bcp-auth .bcp-link:focus-visible { outline: 2px solid var(--auth-link); outline-offset: 3px; }
+
+.bcp-auth__or { display: flex; align-items: center; gap: .75rem; margin: 1rem 0; color: var(--auth-muted); font-size: .8125rem; }
+.bcp-auth__or::before, .bcp-auth__or::after { content: ""; flex: 1; height: 1px; background: var(--auth-line); }
+
+/* ---- 5. Messages and status --------------------------------------------- */
+/* Icons are drawn here so both systems show the same ones whatever icon font they load. */
+.bcp-auth-page {
+    --ico-info: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='14' rx='2'/%3E%3Cpath d='m3 7 9 6 9-6'/%3E%3C/svg%3E");
+    --ico-note: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 11v5M12 7.8v.1'/%3E%3C/svg%3E");
+    --ico-success: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='m8 12.3 2.8 2.7L16 9.5'/%3E%3C/svg%3E");
+    --ico-danger: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='m9 9 6 6M15 9l-6 6'/%3E%3C/svg%3E");
+    --ico-warning: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4 2.8 19.5h18.4zM12 10v4M12 16.8v.1'/%3E%3C/svg%3E");
+    --ico-expired: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E");
+    --ico-locked: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='11' width='14' height='9' rx='2'/%3E%3Cpath d='M8 11V8a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E");
+}
+.bcp-notice, .bcp-status { --c: var(--auth-info); --bg: var(--auth-info-bg); --line: var(--auth-info-line); --ico: var(--ico-note); }
+.is-pending { --ico: var(--ico-info); }
+.is-success { --c: var(--auth-success); --bg: var(--auth-success-bg); --line: var(--auth-success-line); --ico: var(--ico-success); }
+.is-danger  { --c: var(--auth-danger);  --bg: var(--auth-danger-bg);  --line: var(--auth-danger-line);  --ico: var(--ico-danger); }
+.is-warning { --c: var(--auth-warning); --bg: var(--auth-warning-bg); --line: var(--auth-warning-line); --ico: var(--ico-warning); }
+.is-expired { --c: var(--auth-warning); --bg: var(--auth-warning-bg); --line: var(--auth-warning-line); --ico: var(--ico-expired); }
+.is-locked  { --c: var(--auth-warning); --bg: var(--auth-warning-bg); --line: var(--auth-warning-line); --ico: var(--ico-locked); }
+
+.bcp-notice {
+    display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 0 .625rem; margin: 0 0 var(--auth-gap); padding: .75rem .875rem;
+    border: 1px solid var(--line); border-radius: var(--auth-radius); background: var(--bg); color: var(--auth-ink); font-size: .875rem; line-height: 1.45; overflow-wrap: anywhere;
+}
+.bcp-notice::before, .bcp-status__icon::before { content: ""; width: 20px; height: 20px; background: var(--c); -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat; }
+.bcp-notice > * { grid-column: 2; }
+.bcp-notice__title { display: block; color: var(--c); font-weight: 600; }
+.bcp-notice a { color: var(--auth-link); font-weight: 600; }
+.bcp-notice__timer { color: var(--c); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* A whole page that only tells you where you stand */
+.bcp-status__icon { display: grid; place-items: center; width: 64px; height: 64px; margin-bottom: 1.25rem; border: 1px solid var(--line); border-radius: 50%; background: var(--bg); }
+.bcp-status__icon::before { width: 32px; height: 32px; }
+
+/* Where you are in a flow of several steps */
+.bcp-steps { margin: 0 0 1rem; color: var(--auth-muted); font-size: .8125rem; line-height: 1.4; }
+.bcp-steps__bar { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: .375rem; margin-top: .375rem; }
+.bcp-steps__bar i { height: 4px; border-radius: 2px; background: var(--auth-line); }
+.bcp-steps__bar i.is-on { background: var(--bcp-royal); }
+
+/* ---- 6. Smaller screens ------------------------------------------------- */
+@media (max-width: 899.98px) {
+    .bcp-auth__card { width: min(720px, 100%); min-height: 540px; grid-template-columns: minmax(0, 1.25fr) minmax(0, .75fr); }
+    .bcp-auth__brand { padding: 1.75rem 1.75rem 6rem; }
+    .bcp-auth__system { font-size: 1.625rem; }
+    .bcp-auth__number { font-size: 4.5rem; }
+    .bcp-auth__cta { margin: 0 1.75rem 1.75rem; }
+}
+@media (max-width: 679.98px) {
+    .bcp-auth { min-height: 0; padding: 0 0 1.25rem; justify-content: flex-start; }
+    .bcp-auth__card {
+        width: 100%; min-height: 0; grid-template-columns: minmax(0, 1fr); grid-template-areas: "brand" "form" "cta";
+        border: 0; border-bottom: 1px solid var(--auth-line); border-radius: 0; box-shadow: none;
+    }
+    .bcp-auth__brand { min-height: 132px; padding: 1.25rem; }
+    .bcp-auth__brand::after { top: 22px; right: -76px; width: 220px; height: 15px; background: linear-gradient(var(--bcp-maroon) 0 3px, var(--bcp-white) 3px 12px, var(--bcp-maroon) 12px); }
+    .bcp-auth__photo { object-position: 66% 40%; }
+    .bcp-auth__system { max-width: 78%; font-size: 1.375rem; }
+    .bcp-auth__module { margin-top: .5rem; font-size: .8125rem; }
+    .bcp-auth__module strong { display: inline; }
+    .bcp-auth__number { font-size: 3.5rem; }
+    .bcp-auth__panel { padding: 1.5rem 1.25rem 1.75rem; }
+    .bcp-auth__body { max-width: 440px; }
+    .bcp-auth__school { margin-bottom: 1.25rem; }
+    .bcp-auth__school img { width: 44px; }
+    .bcp-auth-page .bcp-auth h1 { font-size: 1.5rem; }
+    .bcp-auth__cta { grid-area: cta; justify-self: stretch; align-self: auto; width: 100%; max-width: 480px; margin: 0 auto; padding: 0 1.25rem 1.75rem; }
+    .bcp-auth__cta a { width: 100%; justify-content: center; border-color: var(--auth-field-line); background: var(--auth-surface); color: var(--auth-heading); }
+    .bcp-auth__cta a:hover { background: var(--auth-tint); color: var(--auth-heading); }
+    .bcp-auth__links { gap: .25rem 1rem; }
+    .bcp-auth-page .bcp-auth .bcp-link { min-height: 44px; }
+    .bcp-auth__footer { padding: 0 1.25rem; }
+}
+@media (max-width: 345px) {
+    .bcp-auth__panel { padding-inline: 10px; } /* the Cloudflare check is 300px wide */
+    .bcp-auth__cta { padding-inline: 10px; }
+    .bcp-auth-page .bcp-auth :is(.bcp-otp, .sms-otp-boxes, .forgot-otp-boxes) { gap: .3125rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .bcp-auth *, .bcp-auth *::before { transition: none !important; }
+    .bcp-auth-page .bcp-auth .bcp-btn.is-loading::before, .bcp-spinner { animation-duration: 2.4s; }
+}
