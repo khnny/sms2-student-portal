@@ -100,4 +100,16 @@
             }
         });
     }
+
+    // College payment: one receipt often covers the whole group, so the first number can be copied to everyone.
+    document.querySelectorAll('[data-sp-or]').forEach(function (box) {
+        var btn = box.querySelector('[data-sp-or-same]');
+        var inputs = box.querySelectorAll('input');
+        if (!btn || inputs.length < 2) return;
+        btn.hidden = false;
+        btn.addEventListener('click', function () {
+            if (!inputs[0].value.trim()) { inputs[0].focus(); return; }
+            inputs.forEach(function (input) { input.value = inputs[0].value.trim(); });
+        });
+    });
 })();

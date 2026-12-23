@@ -9,6 +9,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/../src/core/bootstrap.php';
 require_once __DIR__ . '/../src/core/layout.php';
+require_once __DIR__ . '/../src/modules/crad/change-request.php';
 $user = portal_require_login();
 
 $actions = portal_sms2_actions();
@@ -26,6 +27,7 @@ $endpoints = [
     'progress' => 'me/research/progress', 'panel' => 'me/research/panel', 'manuscript' => 'me/research/manuscript',
     'payment' => 'me/research/payment', 'clearance' => 'me/research/clearance-form',
     'revisions' => 'me/research/revisions', 'repository' => 'me/research/publication',
+    'consultations' => 'me/research/consultations',
 ];
 $images = ['png', 'jpg', 'jpeg'];
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($endpoints[$do])) {
@@ -36,6 +38,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($endpoints[$do])) {
     if (!portal_csrf_ok()) {
         portal_flash('Your form expired. Please try again.', 'danger');
         portal_redirect(portal_url($self));
+    }
+    if (isset($_POST['change_action']) && in_array($do, ['proposal', 'group'], true)) {
+        $result = portal_api('me/research/change-requests', 'POST', portal_change_form($_POST));
+        portal_flash(is_array($result) && !empty($result['ok']) ? (string) $result['message'] : (string) ($GLOBALS['portal_api_last_error'] ?? 'That could not be sent right now. Please try again.'),
+            is_array($result) && !empty($result['ok']) ? 'success' : 'danger');
+        portal_redirect(portal_url($self) . '#change');
     }
     $in = static fn(string $k, int $max = 2000): string => mb_substr(trim((string) ($_POST[$k] ?? '')), 0, $max);
     $token = static function (): string {
@@ -92,15 +100,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($endpoints[$do])) {
             }
             break;
         case 'payment':
-            $form = ['stage' => $in('stage', 20), 'or_number' => $in('or_number', 60)];
-            $file = ['payment_file', portal_upload_from_request('payment_file', 10, $images)];
+            $numbers = [];
+            foreach ((array) ($_POST['member_or'] ?? []) as $memberId => $number) {
+                $numbers[(string) (int) $memberId] = is_scalar($number) ? mb_substr(trim((string) $number), 0, 80) : '';
+            }
+            $form = ['stage' => $in('stage', 20), 'or_number' => $in('or_number', 60), 'member_or_numbers' => (string) json_encode((object) $numbers)];
+            // No new picture: send the numbers of the receipt that is already uploaded.
+            $doc = $numbers === [] ? portal_upload_from_request('payment_file', 10, $images) : portal_optional_upload('payment_file', 10, $images);
+            $file = $doc === null ? null : ['payment_file', $doc];
             break;
         case 'clearance':
             $form = ['id' => (string) (int) ($_POST['id'] ?? 0)];
             $file = ['clearance_file', portal_upload_from_request('clearance_file', 10, $images)];
             break;
         case 'revisions':
+            $answers = array_filter((array) ($_POST['answers'] ?? []), 'is_scalar');
+            if ($answers) {
+                $form['answers'] = (string) json_encode((object) array_map(static fn($v): string => mb_substr(trim((string) $v), 0, 1000), $answers));
+            }
             $file = ['revision_file', portal_upload_from_request('revision_file', 16, ['pdf', 'doc', 'docx'])];
+            break;
+        case 'consultations':
+            $form = ($_POST['consult_action'] ?? '') === 'remove'
+                ? ['action' => 'remove', 'id' => (string) (int) ($_POST['consult_id'] ?? 0)]
+                : ['action' => 'add', 'date' => $in('date', 10), 'mode' => $in('mode', 20), 'topics' => $in('topics'), 'next_steps' => $in('next_steps')];
             break;
         case 'repository':
             portal_redirect(portal_url($self)); // read-only step
@@ -121,6 +144,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($endpoints[$do])) {
             portal_flash((string) ($result['message'] ?? 'Saved.'), 'success');
         }
     } else {
+        if ($do === 'consultations' && $form['action'] === 'add') {
+            $_SESSION['portal_consult_old'] = $form;
+        }
         portal_flash($GLOBALS['portal_api_last_error'] ?? 'That could not be sent right now. Please try again.', 'danger');
     }
     portal_redirect(portal_url($self));
@@ -139,6 +165,9 @@ foreach (($statement['steps'] ?? []) as $s) {
 }
 $data = isset($endpoints[$do]) && empty($action['path']) ? portal_api($endpoints[$do]) : null;
 $chapters = $manuscript = $data;
+// Title and members can still change after the official group number, by request.
+$isOfficial = !in_array(substr(strtoupper((string) ($statement['summary']['group_number'] ?? '')), 0, 4), ['', 'STU-'], true);
+$changes = $isOfficial && in_array($do, ['proposal', 'group'], true) ? portal_api('me/research/change-requests') : null;
 $state = (string) ($step['state'] ?? 'current');
 $tone = ['done' => 'green', 'attention' => 'rose', 'locked' => 'slate', 'waiting' => 'blue', 'current' => 'blue'][$state] ?? 'blue';
 $inPortal = empty($action['path']);
@@ -157,7 +186,7 @@ if (portal_new_design() && is_array($statement) && !empty($statement['steps'])) 
         $isOpen = false; // the step is open, but no chapter can be sent yet: the page says why
     }
     $band = '<div class="sp-band-text"><h1>' . e($isOpen ? portal_step_headline($step) : $action['label']) . '</h1><p>'
-        . e($step ? 'Step ' . $step['no'] . ' of ' . count($statement['steps']) . '. ' . ($isOpen ? portal_step_text($step) : (string) ($step['summary'] ?? '')) : 'Part of the payment and clearance steps.')
+        . e($step ? 'Step ' . $step['no'] . ' of ' . count($statement['steps']) . '. ' . ($isOpen ? portal_step_text($step) : (string) ($step['summary'] ?? '')) : ($do === 'consultations' ? 'What you and your adviser discussed, and what comes next.' : 'Part of the payment and clearance steps.'))
         . '</p></div>' . portal_step_track($statement['steps'], $statement['summary']['next_step'] ?? null, $viewing);
 }
 portal_header($action['label'], $self, $user, $lead, $band);
@@ -166,6 +195,7 @@ portal_header($action['label'], $self, $user, $lead, $band);
     <div class="col-lg-7">
         <?php if ($inPortal && is_file(__DIR__ . '/../src/modules/crad/steps/' . $do . '.php')): ?>
             <?php require __DIR__ . '/../src/modules/crad/steps/' . $do . '.php'; ?>
+            <?php portal_change_section(is_array($changes) ? $changes : null, $do === 'proposal' ? 'title' : 'members', $self); ?>
         <?php else: ?>
             <section class="portal-card">
                 <div class="d-flex align-items-center gap-3 mb-3">

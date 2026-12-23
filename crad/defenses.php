@@ -15,7 +15,7 @@ portal_header('Defense schedule', 'crad/defenses.php', $user, 'Your defense date
     <section class="portal-card mb-3">
         <div class="sp-card-head">
             <span class="sp-ic violet"><i class="fa-solid fa-person-chalkboard"></i></span>
-            <div><h2><?= e($d['type']) ?></h2><p><?= e($d['research_title']) ?></p></div>
+            <div><h2><?= e($d['type'] === 'Pre-Oral' ? 'Proposal Defense' : $d['type']) ?></h2><p><?= e($d['research_title']) ?></p></div>
             <?= portal_status_badge($d['status']) ?>
         </div>
         <div class="sp-meta mb-3">
@@ -34,6 +34,17 @@ portal_header('Defense schedule', 'crad/defenses.php', $user, 'Your defense date
             </ul>
         <?php else: ?>
             <?= portal_empty('Panel not yet assigned.') ?>
+        <?php endif; ?>
+        <?php if (!empty($d['documents'])): ?>
+            <div class="border-top mt-3 pt-3 d-flex flex-wrap align-items-center gap-2" data-defense-documents="<?= e((string) $d['id']) ?>">
+                <?php foreach ($d['documents'] as $doc): ?>
+                    <?php if (!empty($doc['available'])): ?>
+                        <a class="btn btn-soft btn-sm" href="crad/document.php?id=<?= e((string) (int) $d['id']) ?>&amp;type=<?= e(rawurlencode((string) $doc['type'])) ?>"><i class="fa-solid fa-file-lines me-1"></i><?= e((string) $doc['label']) ?></a>
+                    <?php else: ?>
+                        <span class="small text-muted"><?= e($doc['label'] . ': ' . lcfirst((string) $doc['message'])) ?></span>
+                    <?php endif; ?>
+                <?php endforeach; ?>
+            </div>
         <?php endif; ?>
     </section>
 <?php endforeach; ?>

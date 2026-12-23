@@ -49,7 +49,7 @@ function portal_header(string $title, string $active, array $user, string $lead 
     <link rel="stylesheet" href="assets/vendor/bootstrap/bootstrap.min.css">
     <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="assets/vendor/fonts/inter.css">
-    <link rel="stylesheet" href="assets/css/portal.css?v=12">
+    <link rel="stylesheet" href="assets/css/portal.css?v=13">
     <link rel="stylesheet" href="assets/css/buttons.css?v=1">
     <?php if (portal_new_design()): ?><link rel="stylesheet" href="assets/css/daan.css?v=1"><?php endif; ?>
 
@@ -155,7 +155,7 @@ function portal_footer(): void
     </div>
 </div>
 <script src="assets/vendor/bootstrap/bootstrap.bundle.min.js"></script>
-<script src="assets/js/portal.js?v=2" defer></script>
+<script src="assets/js/portal.js?v=3" defer></script>
 <script src="assets/js/session.js?v=1" defer></script>
 </body>
 </html>
@@ -168,7 +168,7 @@ function portal_status_badge(?string $status): string
     $class = 'text-bg-secondary';
     if (preg_match('/approved|accepted|completed|cleared|confirmed|(?<!un)paid|done/', $s)) {
         $class = 'text-bg-success';
-    } elseif (preg_match('/reject|returned|revision|failed|cancel/', $s)) {
+    } elseif (preg_match('/reject|returned|revision|failed|cancel|not correct/', $s)) {
         $class = 'text-bg-danger';
     } elseif (preg_match('/scheduled/', $s)) {
         $class = 'text-bg-info';

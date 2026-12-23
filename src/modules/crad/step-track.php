@@ -41,13 +41,16 @@ function portal_step_headline(array $step): string
         'progress' => ['Send a progress update', 'Your adviser is checking your progress', 'Fix your progress update'],
         'clearance_r1' => ['Finish your Research 1 payment and clearance', 'Your Research 1 clearance is in progress', 'Check your Research 1 payment and clearance'],
         'defense' => ['Apply for your defense', 'Your defense is being arranged', 'Check your defense application'],
-        'revisions' => ['Send your revised manuscript', 'CRAD is checking your revisions', 'Revise your manuscript and send it again'],
+        'revisions' => ['Send your revised manuscript', 'Your revisions are being checked', 'Revise your manuscript and send it again'],
         'manuscript' => ['Send your final manuscript', 'Your final manuscript is being checked', 'Fix your manuscript and send it again'],
         'clearance' => ['Finish your Research 2 payment and clearance', 'Your Research 2 clearance is in progress', 'Check your Research 2 payment and clearance'],
         'repository' => ['CRAD is recording your research', 'CRAD is recording your research', 'CRAD is recording your research'],
     ][$step['key'] ?? ''] ?? array_fill(0, 3, (string) ($step['title'] ?? 'Your next step'));
     if (($step['key'] ?? '') === 'defense' && stripos((string) ($step['status'] ?? ''), 'scheduled') !== false) {
         return 'Your defense is scheduled';
+    }
+    if (($step['key'] ?? '') === 'manuscript' && stripos((string) ($step['status'] ?? ''), 'recommends') !== false) {
+        return 'Work on Chapters 4 and 5';
     }
     return match ($step['state'] ?? '') {
         'waiting' => $wait,
