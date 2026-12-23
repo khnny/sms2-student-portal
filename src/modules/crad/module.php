@@ -17,6 +17,7 @@ return [
         ['crad/index.php', 'Research Workspace', 'fa-flask'],
         ['crad/calendar.php', 'Calendar', 'fa-calendar-days'],
         ['crad/step.php?do=consultations', 'Consultation log', 'fa-comments'],
+        ['crad/library.php', 'Research library', 'fa-book-open'],
         ['group' => 'Research Steps', 'icon' => 'fa-list-check', 'items' => [
             ['crad/step.php?do=group', 'Research group', 'fa-user-group'],
             ['crad/step.php?do=proposal', 'Title approval', 'fa-file-signature'],
