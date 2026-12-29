@@ -198,12 +198,6 @@ function portal_initials(string $name): string
     return $first . $last;
 }
 
-/** The one name people read for each defense. SMS 2 saves the first one as "Pre-Oral" or "Proposal Defense". */
-function portal_defense_label(string $type): string
-{
-    return preg_match('/pre-?oral|proposal/i', $type) ? 'Pre-Oral Defense' : (stripos($type, 'final') !== false ? 'Final Defense' : ($type !== '' ? $type : 'Defense'));
-}
-
 function portal_status_badge(?string $status): string
 {
     $s = strtolower((string) $status);
