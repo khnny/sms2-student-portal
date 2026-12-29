@@ -111,14 +111,14 @@ return [
                     'APPROVED' => 'The panel approved your ' . $defense . '.',
                     'APPROVED WITH REVISION' => ($d['revision_level'] ?? '') === 'major'
                         ? 'Your ' . $defense . ' needs a major revision. Upload the revised paper in Revisions after defense, then defend it again to your adviser. When your adviser approves it, it goes to CRAD.'
-                        : 'Your ' . $defense . ' needs a minor revision. Open Revisions after defense to see what to change.',
+                        : 'Your ' . $defense . ' needs a minor revision. Upload the revised paper in Revisions after defense. Your adviser checks it first, then CRAD.',
                     'FAILED' => 'The panel did not pass your ' . $defense . '. You may apply for a re-defense in Defense application.',
                 ][$result] ?? 'The panel recorded the result of your ' . $defense . '.';
                 return [$defense . ' result: ' . ($d['result_label'] ?? ucwords(strtolower($result))), $text];
             case 'research.revision_status_changed':
                 $returned = ($d['previous_status'] ?? '') === 'Under Review';
                 if (($d['decision'] ?? '') === 'adviser_approved') {
-                    return ['Major revision approved by your adviser', 'CRAD is checking the papers of your ' . $defense . ' now.'];
+                    return ['Revisions approved by your adviser', 'CRAD is checking the papers of your ' . $defense . ' now.'];
                 }
                 $reason = trim((string) ($d['remarks'] ?? ''));
                 return ['Revisions: ' . ($returned && ($d['status'] ?? '') === 'Needs Revision' ? 'Rejected' : ($d['status'] ?? 'updated')), [
