@@ -10,7 +10,7 @@ function portal_defense_cards(array $defenses): string
     <section class="portal-card mb-3">
         <div class="sp-card-head">
             <span class="sp-ic violet"><i class="fa-solid fa-person-chalkboard"></i></span>
-            <div><h2><?= e($d['type'] === 'Pre-Oral' ? 'Proposal Defense' : $d['type']) ?></h2><p><?= e($d['research_title']) ?></p></div>
+            <div><h2><?= e(portal_defense_label((string) $d['type'])) ?></h2><p><?= e($d['research_title']) ?></p></div>
             <?= portal_status_badge($d['status']) ?>
         </div>
         <div class="sp-meta mb-3">

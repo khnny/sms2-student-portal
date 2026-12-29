@@ -272,5 +272,5 @@ if ($inWindow) {
     exit;
 }
 ?>
-<script src="assets/js/crad/step-forms.js?v=1" defer></script>
+<script src="assets/js/crad/step-forms.js?v=2" defer></script>
 <?php portal_footer();

@@ -41,8 +41,7 @@ function portal_research_dates(array $defenses, array $timeline, array $research
         }
         // A defense that has passed is finished, never overdue.
         $past = !empty($d['starts_at']) && date('Y-m-d', strtotime((string) $d['starts_at']) ?: 0) < $today;
-        $type = trim((string) ($d['type'] ?? ''));
-        $title = $type === '' ? 'Defense' : (stripos($type, 'defense') !== false ? $type : $type . ' Defense');
+        $title = portal_defense_label(trim((string) ($d['type'] ?? '')));
         $add($d['starts_at'] ?? null, 'defense', $title, (string) ($d['venue'] ?: 'Venue to be announced'), 'crad/defenses.php', $past || $status === 'completed' ? 'done' : '');
     }
     foreach ($timeline as $m) {

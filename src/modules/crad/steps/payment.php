@@ -39,7 +39,7 @@
                                         <input class="form-control" id="or_<?= e($p['stage'] . '_' . $m['id']) ?>" name="member_or[<?= (int) $m['id'] ?>]" maxlength="80" autocomplete="off" value="<?= e($m['or_number']) ?>"<?= $canSend ? ' required' : '' ?>>
                                     </div>
                                 <?php endforeach; ?>
-                                <?php if (count($members) > 1): ?><button type="button" class="btn btn-soft btn-sm" data-sp-or-same hidden>One receipt for all: copy the first number</button><?php endif; ?>
+                                <?php if (count($members) > 1): ?><div class="form-text">Each member needs their own receipt. An O.R. number can be used only once.</div><?php endif; ?>
                                 <?php if (!$canSend): ?><div class="form-text">Leave a number blank to have it read from the picture. You check it before it goes to Admin.</div><?php endif; ?>
                             </fieldset>
                         <?php else: ?>

@@ -26,8 +26,8 @@ $otherRemarks = array_filter($rev['panel_remarks'] ?? [], static fn(array $r): b
         <?php endif; ?>
         <?php if ($cycle): ?>
             <dl class="row small mb-3">
-                <?php if (($cycle['defense_type'] ?? '') !== ''): ?><dt class="col-sm-4">Defense</dt><dd class="col-sm-8"><?= e($cycle['defense_type']) ?></dd><?php endif; ?>
-                <dt class="col-sm-4">Defense result</dt><dd class="col-sm-8"><?= e($cycle['official_result'] !== '' ? $cycle['official_result'] : 'Not on file') ?></dd>
+                <?php if (($cycle['defense_type'] ?? '') !== ''): ?><dt class="col-sm-4">Defense</dt><dd class="col-sm-8"><?= e(portal_defense_label((string) $cycle['defense_type'])) ?></dd><?php endif; ?>
+                <dt class="col-sm-4">Defense result</dt><dd class="col-sm-8"><?= e(($cycle['result_label'] ?? $cycle['official_result']) ?: 'Not on file') ?></dd>
                 <dt class="col-sm-4">Revised file</dt>
                 <dd class="col-sm-8 text-break">
                     <?php if (($cycle['file_name'] ?? '') !== '' && !empty($cycle['uploaded_at'])): ?>

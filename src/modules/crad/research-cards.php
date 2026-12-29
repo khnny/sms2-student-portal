@@ -258,7 +258,7 @@ function portal_card_body(string $do, array $steps, array $more): string
             $html = '';
             if ($d = portal_card_defense($step)) {
                 $at = strtotime($d['Date and time']);
-                $html .= '<div class="rw-when"><span class="rw-date" aria-hidden="true"><span>' . date('M', $at) . '</span><b>' . date('j', $at) . '</b></span><div><b>' . e($d['Defense'] === 'Pre-Oral' ? 'Proposal Defense' : (string) $d['Defense']) . '</b><span>' . e(date('l, M j, Y, g:i A', $at)) . '</span><span>' . e((string) ($d['Venue'] ?: 'Venue to be announced')) . '</span></div></div>';
+                $html .= '<div class="rw-when"><span class="rw-date" aria-hidden="true"><span>' . date('M', $at) . '</span><b>' . date('j', $at) . '</b></span><div><b>' . e(portal_defense_label((string) $d['Defense'])) . '</b><span>' . e(date('l, M j, Y, g:i A', $at)) . '</span><span>' . e((string) ($d['Venue'] ?: 'Venue to be announced')) . '</span></div></div>';
             }
             $app = $more['panel']['application'] ?? null;
             // A schedule says enough, unless a new application was started (it has a reference then).
@@ -270,7 +270,7 @@ function portal_card_body(string $do, array $steps, array $more): string
                 $html .= '<div class="rw-two">' . ($html === '' ? '<div class="rw-box"><b>' . e($label !== '' ? $label : 'Defense application') . '</b><small>' . e(!empty($app['eligible']) ? 'Your group can apply now' : ((string) $app['eligibility_message'] ?: 'Not ready yet')) . '</small></div>' : '')
                     . '<div class="rw-box"><b>' . $have . ' of ' . $total . ' documents</b><div class="rw-meter"><i style="width:' . (int) round($have / $total * 100) . '%"></i></div><small' . ($missing ? ' class="rw-need"' : '') . '>' . e($missing ? 'Missing: ' . preg_replace('/ \(.*\)$/', '', (string) $missing[0]['label']) : 'Both uploaded') . '</small></div></div>';
             } elseif ($html === '') {
-                $html = '<div class="rw-two"><div class="rw-box"><b>Proposal Defense</b><small>After Chapters 1 to 3 are accepted</small></div><div class="rw-box"><b>Final Defense</b><small>After your adviser recommends your group</small></div></div>';
+                $html = '<div class="rw-two"><div class="rw-box"><b>Pre-Oral Defense</b><small>After Chapters 1 to 3 are accepted</small></div><div class="rw-box"><b>Final Defense</b><small>After your adviser recommends your group</small></div></div>';
             }
             return $html;
 
