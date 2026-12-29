@@ -115,9 +115,10 @@ return [
             case 'research.revision_status_changed':
                 $returned = ($d['previous_status'] ?? '') === 'Under Review';
                 $after = ($d['defense_type'] ?? '') === 'Pre-Oral' ? 'Proposal Defense' : ($d['defense_type'] ?? 'Final Defense');
-                return ['Revisions: ' . ($d['status'] ?? 'updated'), [
+                $reason = trim((string) ($d['remarks'] ?? ''));
+                return ['Revisions: ' . ($returned && ($d['status'] ?? '') === 'Needs Revision' ? 'Rejected' : ($d['status'] ?? 'updated')), [
                     'Needs Revision' => $returned
-                        ? 'Your revised manuscript needs more changes. Open Revisions after defense to read the remarks and upload it again.'
+                        ? 'Your revised manuscript was rejected.' . ($reason !== '' ? ' Reason: ' . rtrim($reason, '. ') . '.' : '') . ' Make the changes, then upload it again in Revisions after defense.'
                         : 'Revisions are needed after your ' . $after . '. Upload the revised manuscript in Revisions after defense.',
                     'Under Review' => 'Your revised manuscript is being checked.',
                     'Compliant' => 'Your revisions are complete.',
