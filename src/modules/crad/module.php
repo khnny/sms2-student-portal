@@ -121,12 +121,12 @@ return [
                     return ['Revisions approved by your adviser', 'CRAD is checking the papers of your ' . $defense . ' now.'];
                 }
                 $reason = trim((string) ($d['remarks'] ?? ''));
-                return ['Revisions: ' . ($returned && ($d['status'] ?? '') === 'Needs Revision' ? 'Rejected' : ($d['status'] ?? 'updated')), [
+                return ['Revisions: ' . ($returned && ($d['status'] ?? '') === 'Needs Revision' ? 'Rejected' : (($d['status'] ?? '') === 'Compliant' ? 'Approved' : ($d['status'] ?? 'updated'))), [
                     'Needs Revision' => $returned
                         ? 'Your revised manuscript was rejected.' . ($reason !== '' ? ' Reason: ' . rtrim($reason, '. ') . '.' : '') . ' Make the changes, then upload it again in Revisions after defense.'
                         : 'Revisions are needed after your ' . $defense . '. Upload the revised manuscript in Revisions after defense.',
                     'Under Review' => 'Your revised manuscript is being checked.',
-                    'Compliant' => 'Your revisions are complete.',
+                    'Compliant' => 'Your revisions are approved.',
                 ][$d['status'] ?? ''] ?? 'Your revisions are now ' . ($d['status'] ?? 'updated') . '.'];
             case 'research.consultation_logged':
                 $day = !empty($d['date']) ? date('M j, Y', strtotime((string) $d['date']) ?: time()) : 'your meeting';
