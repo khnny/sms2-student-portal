@@ -74,6 +74,7 @@ return [
     'webhooks' => ['research.', 'submission.', 'defense.', 'clearance.', 'manuscript.'],
     'message' => static function (string $type, array $d): ?array {
         $when = static fn($iso) => $iso ? date('M j, Y g:i A', strtotime((string) $iso) ?: time()) : 'a date to be announced';
+        $defense = portal_defense_label(trim((string) ($d['defense_type'] ?? '')));
         switch ($type) {
             case 'research.title_status_changed':
                 return ['Title status: ' . ($d['status'] ?? 'updated'), 'Your research title "' . ($d['title'] ?? '') . '" is now ' . ($d['status'] ?? 'updated') . '.'];
@@ -98,29 +99,34 @@ return [
                 }
                 return ['New adviser feedback', ($d['from'] ?? 'Your adviser') . ' left feedback on "' . ($d['update_title'] ?? 'your progress update') . '".'];
             case 'defense.scheduled':
-                return [($d['defense_type'] ?? 'Defense') . ' scheduled', 'Your ' . ($d['defense_type'] ?? 'defense') . ' is set for ' . $when($d['starts_at'] ?? null) . ' at ' . ($d['venue'] ?? 'a venue to be announced') . '.'];
+                return [$defense . ' scheduled', 'Your ' . $defense . ' is set for ' . $when($d['starts_at'] ?? null) . ' at ' . ($d['venue'] ?? 'a venue to be announced') . '.'];
             case 'defense.rescheduled':
-                return [($d['defense_type'] ?? 'Defense') . ' rescheduled', 'Your ' . ($d['defense_type'] ?? 'defense') . ' moved to ' . $when($d['starts_at'] ?? null) . ' at ' . ($d['venue'] ?? 'a venue to be announced') . '.'];
+                return [$defense . ' rescheduled', 'Your ' . $defense . ' moved to ' . $when($d['starts_at'] ?? null) . ' at ' . ($d['venue'] ?? 'a venue to be announced') . '.'];
             case 'defense.status_changed':
-                return ['Defense status: ' . ($d['status'] ?? 'updated'), 'Your ' . ($d['defense_type'] ?? 'defense') . ' is now ' . ($d['status'] ?? 'updated') . '.'
+                return ['Defense status: ' . ($d['status'] ?? 'updated'), 'Your ' . $defense . ' is now ' . ($d['status'] ?? 'updated') . '.'
                     . (!empty($d['reason']) ? ' Reason: ' . $d['reason'] : '')];
             case 'defense.result_recorded':
                 $result = (string) ($d['result'] ?? '');
                 $text = [
-                    'APPROVED' => 'The panel approved your ' . ($d['defense_type'] ?? 'defense') . '.',
-                    'APPROVED WITH REVISION' => 'The panel approved your ' . ($d['defense_type'] ?? 'defense') . ' with revisions. Open Revisions after defense to see what to change.',
-                    'FAILED' => 'The panel did not pass your ' . ($d['defense_type'] ?? 'defense') . '. You may apply for a re-defense in Defense application.',
-                ][$result] ?? 'The panel recorded the result of your ' . ($d['defense_type'] ?? 'defense') . '.';
-                return [($d['defense_type'] ?? 'Defense') . ' result: ' . ucwords(strtolower($result)), $text];
+                    'APPROVED' => 'The panel approved your ' . $defense . '.',
+                    'APPROVED WITH REVISION' => ($d['revision_level'] ?? '') === 'major'
+                        ? 'Your ' . $defense . ' needs a major revision. Upload the revised paper in Revisions after defense, then defend it again to your adviser. When your adviser approves it, it goes to CRAD.'
+                        : 'Your ' . $defense . ' needs a minor revision. Upload the revised paper in Revisions after defense. Your adviser checks it first, then CRAD.',
+                    'FAILED' => 'The panel did not pass your ' . $defense . '. You may apply for a re-defense in Defense application.',
+                ][$result] ?? 'The panel recorded the result of your ' . $defense . '.';
+                return [$defense . ' result: ' . ($d['result_label'] ?? ucwords(strtolower($result))), $text];
             case 'research.revision_status_changed':
                 $returned = ($d['previous_status'] ?? '') === 'Under Review';
-                $after = ($d['defense_type'] ?? '') === 'Pre-Oral' ? 'Proposal Defense' : ($d['defense_type'] ?? 'Final Defense');
-                return ['Revisions: ' . ($d['status'] ?? 'updated'), [
+                if (($d['decision'] ?? '') === 'adviser_approved') {
+                    return ['Revisions approved by your adviser', 'CRAD is checking the papers of your ' . $defense . ' now.'];
+                }
+                $reason = trim((string) ($d['remarks'] ?? ''));
+                return ['Revisions: ' . ($returned && ($d['status'] ?? '') === 'Needs Revision' ? 'Rejected' : (($d['status'] ?? '') === 'Compliant' ? 'Approved' : ($d['status'] ?? 'updated'))), [
                     'Needs Revision' => $returned
-                        ? 'Your revised manuscript needs more changes. Open Revisions after defense to read the remarks and upload it again.'
-                        : 'Revisions are needed after your ' . $after . '. Upload the revised manuscript in Revisions after defense.',
+                        ? 'Your revised manuscript was rejected.' . ($reason !== '' ? ' Reason: ' . rtrim($reason, '. ') . '.' : '') . ' Make the changes, then upload it again in Revisions after defense.'
+                        : 'Revisions are needed after your ' . $defense . '. Upload the revised manuscript in Revisions after defense.',
                     'Under Review' => 'Your revised manuscript is being checked.',
-                    'Compliant' => 'Your revisions are complete.',
+                    'Compliant' => 'Your revisions are approved.',
                 ][$d['status'] ?? ''] ?? 'Your revisions are now ' . ($d['status'] ?? 'updated') . '.'];
             case 'research.consultation_logged':
                 $day = !empty($d['date']) ? date('M j, Y', strtotime((string) $d['date']) ?: time()) : 'your meeting';

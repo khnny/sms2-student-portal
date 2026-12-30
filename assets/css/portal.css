@@ -640,3 +640,16 @@ label.sp-step-body:hover .sp-step-text b { color: var(--sms-primary); }
 .sp-or-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .75rem; align-items: center; margin-bottom: .5rem; }
 .sp-or-row label { overflow-wrap: anywhere; }
 @media (max-width: 575.98px) { .sp-or-row { grid-template-columns: 1fr; gap: .2rem; margin-bottom: .75rem; } }
+.sp-guide { border: 1px solid var(--line, #dbe3ee); border-radius: 12px; padding: .75rem 1rem; font-size: .9rem; }
+.sp-guide ul { margin: .35rem 0 0; padding-left: 1.1rem; }
+.sp-receipts-h { font-size: 1rem; font-weight: 700; color: var(--ink); margin: 0 0 .5rem; }
+.sp-receipts-h span { font-weight: 500; font-size: .85rem; opacity: .75; margin-left: .35rem; }
+.sp-receipts { list-style: none; padding: 0; }
+.sp-receipts li { padding: .65rem 0; border-top: 1px solid var(--line, #dbe3ee); }
+.sp-receipts form { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: .75rem; align-items: center; }
+.sp-receipt-name { font-weight: 600; overflow-wrap: anywhere; }
+.sp-receipt-name small { display: block; font-weight: 400; opacity: .85; }
+.sp-receipt-name small.is-done { color: #15803d; opacity: 1; }
+.sp-receipt-pick { display: flex; flex-wrap: wrap; gap: .5rem; }
+.sp-receipt-pick .form-control { flex: 1 1 9rem; min-width: 0; }
+@media (max-width: 575.98px) { .sp-receipts form { grid-template-columns: 1fr; gap: .4rem; } }

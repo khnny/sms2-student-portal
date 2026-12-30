@@ -20,7 +20,7 @@ $deadlines = array_slice(portal_open_dates(portal_research_dates($defenses, port
 
 $upcoming = null;
 foreach (array_reverse($defenses) as $d) {
-    if (!empty($d['starts_at']) && strtotime($d['starts_at']) >= strtotime('today')) {
+    if (($d['result'] ?? null) === null && !empty($d['starts_at']) && strtotime($d['starts_at']) >= strtotime('today')) {
         $upcoming = $d;
         break;
     }

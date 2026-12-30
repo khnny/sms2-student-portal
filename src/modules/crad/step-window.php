@@ -29,12 +29,12 @@ function portal_step_before(string $do, array $steps): string
 {
     $needs = [
         'assignment' => ['group'], 'proposal' => ['assignment'], 'registry' => ['title'], 'chapters' => ['registry'], 'progress' => ['registry'], 'consultations' => ['registry'],
-        'panel' => ['chapters'], 'payment' => ['chapters'], 'manuscript' => ['chapters', 'Your adviser recommends your group for Final Defense'],
+        'panel' => ['chapters', 'clearance_r1'], 'payment' => ['chapters'], 'manuscript' => ['Your group passes the Final Defense', 'Your revisions after the Final Defense, if any, are approved'],
         'clearance' => ['chapters'], 'revisions' => ['Your defense is finished'], 'repository' => ['clearance'],
     ][$do] ?? [];
     $labels = [
         'group' => 'Research group approved', 'assignment' => 'Adviser and coordinator accepted', 'title' => 'Title approved by your adviser, the coordinator and CRAD',
-        'registry' => 'Official group number given by CRAD', 'chapters' => 'Chapters 1 to 3 accepted', 'clearance' => 'Research 2 clearance approved',
+        'registry' => 'Official group number given by CRAD', 'chapters' => 'Chapters 1 to 3 accepted', 'clearance_r1' => 'Research 1 payment and clearance approved', 'clearance' => 'Research 2 clearance approved',
     ];
     $byKey = portal_steps_by_key($steps);
     $html = '';

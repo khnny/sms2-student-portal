@@ -1,7 +1,7 @@
 <?php
 /**
  * Post-defense revisions (included by crad/step.php). Uses $data from GET me/research/revisions:
- * available, can_upload, message, cycle{id, status, official_result, file_name, uploaded_at}, panel_remarks[], checklist[], max_mb.
+ * available, can_upload, message, cycle{id, status, status_label, rejected, official_result, file_name, uploaded_at}, panel_remarks[], checklist[], max_mb.
  * Both servers cap one upload at 16 MB, so the form never offers more than that.
  */
 $rev = is_array($data) ? $data : null;
@@ -16,18 +16,18 @@ $otherRemarks = array_filter($rev['panel_remarks'] ?? [], static fn(array $r): b
     <div class="d-flex align-items-center gap-3 mb-3">
         <span class="sp-ic <?= e($tone) ?>"><i class="fa-solid fa-pen-ruler"></i></span>
         <div class="flex-grow-1"><div class="small text-muted fw-semibold text-uppercase"><?= $step ? 'Step ' . e((string) $step['no']) : 'Revisions' ?></div><div class="fw-bold fs-5" style="color:var(--ink)">Revisions after the defense</div></div>
-        <?= portal_status_badge($cycle['status'] ?? ($step['status'] ?? null)) ?>
+        <?= portal_status_badge($cycle['status_label'] ?? $cycle['status'] ?? ($step['status'] ?? null)) ?>
     </div>
     <?php if ($rev === null): ?>
         <?= portal_empty('Your revision status could not be loaded right now. Please refresh the page.') ?>
     <?php else: ?>
         <?php if (($rev['message'] ?? '') !== ''): ?>
-            <div class="sp-note mb-3"><i class="fa-solid <?= empty($rev['available']) ? 'fa-lock' : 'fa-circle-info' ?> mt-1"></i><span><?= e((string) $rev['message']) ?></span></div>
+            <div class="sp-note mb-3"<?= !empty($cycle['rejected']) ? ' role="alert"' : '' ?>><i class="fa-solid <?= empty($rev['available']) ? 'fa-lock' : (!empty($cycle['rejected']) ? 'fa-rotate-left' : 'fa-circle-info') ?> mt-1"></i><span><?= e((string) $rev['message']) ?></span></div>
         <?php endif; ?>
         <?php if ($cycle): ?>
             <dl class="row small mb-3">
-                <?php if (($cycle['defense_type'] ?? '') !== ''): ?><dt class="col-sm-4">Defense</dt><dd class="col-sm-8"><?= e($cycle['defense_type']) ?></dd><?php endif; ?>
-                <dt class="col-sm-4">Defense result</dt><dd class="col-sm-8"><?= e($cycle['official_result'] !== '' ? $cycle['official_result'] : 'Not on file') ?></dd>
+                <?php if (($cycle['defense_type'] ?? '') !== ''): ?><dt class="col-sm-4">Defense</dt><dd class="col-sm-8"><?= e(portal_defense_label((string) $cycle['defense_type'])) ?></dd><?php endif; ?>
+                <dt class="col-sm-4">Defense result</dt><dd class="col-sm-8"><?= e(($cycle['result_label'] ?? $cycle['official_result']) ?: 'Not on file') ?></dd>
                 <dt class="col-sm-4">Revised file</dt>
                 <dd class="col-sm-8 text-break">
                     <?php if (($cycle['file_name'] ?? '') !== '' && !empty($cycle['uploaded_at'])): ?>
