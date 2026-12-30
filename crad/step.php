@@ -105,6 +105,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($endpoints[$do])) {
             }
             break;
         case 'payment':
+            if ((int) ($_POST['member_id'] ?? 0) > 0) { // the receipt of one member
+                $form = ['stage' => $in('stage', 20), 'member_id' => (string) (int) $_POST['member_id']];
+                $file = ['payment_file', portal_upload_from_request('payment_file', 10, $images)];
+                break;
+            }
             $numbers = [];
             foreach ((array) ($_POST['member_or'] ?? []) as $memberId => $number) {
                 $numbers[(string) (int) $memberId] = is_scalar($number) ? mb_substr(trim((string) $number), 0, 80) : '';

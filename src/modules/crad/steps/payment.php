@@ -5,7 +5,7 @@
  */
 ?>
 <section class="portal-card">
-    <?= portal_step_head('fa-receipt', 'College payment', $tone, $step, 'Payment') ?>
+    <?= portal_step_head('fa-receipt', 'College payment', $tone, $step, 'Payment', $status[1]) ?>
     <?php if (!is_array($data)): ?>
         <?= portal_empty('Your payments could not be loaded right now. Please refresh the page.') ?>
     <?php elseif (empty($data['available'])): ?>
@@ -24,6 +24,8 @@
                 </dl>
                 <?php if ($p['locked_reason'] !== ''): ?>
                     <?= portal_note($p['locked_reason'], 'fa-lock') ?>
+                <?php elseif ($editing && $members && !empty($data['receipt_per_member']) && ($p['file_name'] === '' || array_filter(array_column($members, 'receipt_file')))): ?>
+                    <?php require __DIR__ . '/payment-receipts.php'; ?>
                 <?php elseif ($editing): ?>
                     <?php if ($canSend): ?><?= portal_note($p['status'] === 'rejected' ? 'Admin returned this payment. Correct the numbers or choose a new picture, then press Send to Admin.' : 'Not sent to Admin yet. Check the O.R. number of each member, then press Send to Admin.', 'fa-circle-info', 'mb-3') ?><?php endif; ?>
                     <?php if ($p['status'] === 'pending'): ?><?= portal_note('Sent to Admin. Upload again only if the picture or a number is wrong.', 'fa-circle-check', 'mb-3') ?><?php endif; ?>

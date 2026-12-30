@@ -136,8 +136,8 @@ function portal_card_after(string $do): string
         'chapters' => 'Opens after your official group number',
         'progress' => 'Opens after your official group number',
         'consultations' => 'Opens after your official group number',
-        'panel' => 'Opens after Chapters 1 to 3',
-        'manuscript' => 'Opens when your adviser recommends you for Final Defense',
+        'panel' => 'Opens after the Research 1 clearance',
+        'manuscript' => 'Opens after you pass the Final Defense',
         'payment' => 'Opens after Chapters 1 to 3',
         'clearance' => 'Opens after Chapters 1 to 3',
         'revisions' => 'Opens after the defense',
@@ -270,7 +270,7 @@ function portal_card_body(string $do, array $steps, array $more): string
                 $html .= '<div class="rw-two">' . ($html === '' ? '<div class="rw-box"><b>' . e($label !== '' ? $label : 'Defense application') . '</b><small>' . e(!empty($app['eligible']) ? 'Your group can apply now' : ((string) $app['eligibility_message'] ?: 'Not ready yet')) . '</small></div>' : '')
                     . '<div class="rw-box"><b>' . $have . ' of ' . $total . ' documents</b><div class="rw-meter"><i style="width:' . (int) round($have / $total * 100) . '%"></i></div><small' . ($missing ? ' class="rw-need"' : '') . '>' . e($missing ? 'Missing: ' . preg_replace('/ \(.*\)$/', '', (string) $missing[0]['label']) : 'Both uploaded') . '</small></div></div>';
             } elseif ($html === '') {
-                $html = '<div class="rw-two"><div class="rw-box"><b>Pre-Oral Defense</b><small>After Chapters 1 to 3 are accepted</small></div><div class="rw-box"><b>Final Defense</b><small>After your adviser recommends your group</small></div></div>';
+                $html = '<div class="rw-two"><div class="rw-box"><b>Pre-Oral Defense</b><small>After the Research 1 clearance</small></div><div class="rw-box"><b>Final Defense</b><small>After your adviser recommends your group</small></div></div>';
             }
             return $html;
 

@@ -46,7 +46,7 @@ function portal_clearance_items(array $stage, ?array $payment, ?array $chapters,
             $latest === 'For Revision' => $item('fix', 'Final manuscript approved', 'Returned for revision', 'crad/step.php?do=manuscript', 'Send a new version'),
             $latest !== '' => $item('wait', 'Final manuscript approved', 'Under review', 'crad/step.php?do=manuscript', 'View manuscript'),
             !empty($manuscript['can_submit']) => $item('todo', 'Final manuscript approved', 'Not submitted yet', 'crad/step.php?do=manuscript', 'Submit manuscript'),
-            default => $item('locked', 'Final manuscript approved', 'Opens when your adviser recommends your group for Final Defense'),
+            default => $item('locked', 'Final manuscript approved', 'Opens after your group passes the Final Defense'),
         };
     }
 
