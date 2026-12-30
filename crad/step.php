@@ -50,6 +50,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($endpoints[$do])) {
             is_array($result) && !empty($result['ok']) ? 'success' : 'danger');
         portal_redirect(portal_url($self) . '#change');
     }
+    if (isset($_POST['ai_consent']) && $do === 'progress') {
+        $result = portal_api('me/research/ai-consent', 'POST', ['decision' => $_POST['ai_consent'] === 'agreed' ? 'agreed' : 'refused']);
+        $saved = is_array($result) && !empty($result['ok']);
+        portal_flash($saved ? (string) $result['message'] : (string) ($GLOBALS['portal_api_last_error'] ?? 'That could not be sent right now. Please try again.'), $saved ? 'success' : 'danger');
+        portal_redirect(portal_url($self));
+    }
     $in = static fn(string $k, int $max = 2000): string => mb_substr(trim((string) ($_POST[$k] ?? '')), 0, $max);
     $token = static function (): string {
         $t = (string) ($_POST['submission_token'] ?? '');
