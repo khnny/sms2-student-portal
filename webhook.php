@@ -21,24 +21,41 @@ function webhook_reply(int $status, array $body): never
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     webhook_reply(405, ['error' => 'method_not_allowed']);
 }
-if (PORTAL_WEBHOOK_SECRET === '') {
+$pmsWebhookSecret = defined('PORTAL_PMS_WEBHOOK_SECRET') ? PORTAL_PMS_WEBHOOK_SECRET : '';
+if (PORTAL_WEBHOOK_SECRET === '' && $pmsWebhookSecret === '') {
     webhook_reply(503, ['error' => 'webhook_secret_not_configured']);
 }
 
 $body = (string) file_get_contents('php://input', false, null, 0, 1048576);
 $timestamp = (int) ($_SERVER['HTTP_X_SMS2_TIMESTAMP'] ?? 0);
 $signature = (string) ($_SERVER['HTTP_X_SMS2_SIGNATURE'] ?? '');
-$expected = 'sha256=' . hash_hmac('sha256', $timestamp . '.' . $body, PORTAL_WEBHOOK_SECRET);
 
 if ($timestamp <= 0 || abs(time() - $timestamp) > 300) {
     webhook_reply(401, ['error' => 'stale_or_missing_timestamp']);
 }
-if (!hash_equals($expected, $signature)) {
+if ($signature === '') {
     webhook_reply(401, ['error' => 'bad_signature']);
 }
 
 $event = json_decode($body, true);
-if (!is_array($event) || empty($event['id']) || empty($event['type']) || !preg_match('/^[0-9a-f-]{36}$/', (string) $event['id'])) {
+$eventType = (is_array($event) && isset($event['type']) && is_string($event['type'])) ? $event['type'] : '';
+
+// PORTAL_PMS_WEBHOOK_SECRET is accepted ONLY for payment.* events; all other events must use PORTAL_WEBHOOK_SECRET.
+if (str_starts_with($eventType, 'payment.')) {
+    $expectedSecret = $pmsWebhookSecret !== '' ? $pmsWebhookSecret : PORTAL_WEBHOOK_SECRET;
+} else {
+    $expectedSecret = PORTAL_WEBHOOK_SECRET;
+}
+if ($expectedSecret === '') {
+    webhook_reply(401, ['error' => 'bad_signature']);
+}
+
+$expected = 'sha256=' . hash_hmac('sha256', $timestamp . '.' . $body, $expectedSecret);
+if (!hash_equals($expected, $signature)) {
+    webhook_reply(401, ['error' => 'bad_signature']);
+}
+
+if (!is_array($event) || empty($event['id']) || $eventType === '' || !preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/', (string) $event['id'])) {
     webhook_reply(400, ['error' => 'bad_payload']);
 }
 

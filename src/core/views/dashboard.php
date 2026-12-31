@@ -38,6 +38,17 @@ $rows = [
     ['fa-receipt', 'crad/clearance.php', 'College payment', '', portal_status_badge($latestPayment['status'] ?? 'Not uploaded')],
     ['fa-clipboard-check', 'crad/clearance.php', 'Research clearance', '', portal_status_badge($latestClearance['status'] ?? 'Not started')],
 ];
+if (isset($pmsBalance) && is_array($pmsBalance)) {
+    $balSub = $pmsBalance['available']
+        ? ($pmsBalance['cached'] && $pmsBalance['cached_at']
+            ? 'Last saved ' . date('M j, Y g:i A', $pmsBalance['cached_at'])
+            : ($pmsBalance['has_due'] ? 'View SOA or pay online' : 'All balances settled'))
+        : 'Payments service temporarily unavailable';
+    $balSide = $pmsBalance['available']
+        ? '<b class="sp-row-num">' . e($pmsBalance['balance']) . '</b>'
+        : portal_status_badge('Unavailable');
+    $rows[] = ['fa-wallet', 'payment/index.php', 'Account Balance', $balSub, $balSide];
+}
 $about = [
     'Course' => $own('program'), 'Student ID' => $own('student_id') ?: (string) ($user['student_id'] ?? ''), 'Year level' => portal_year_level($own('year_level')),
     'Section' => $own('section'), 'School year' => $own('school_year') !== '' ? 'AY ' . $own('school_year') : '', 'Admission type' => $own('standing'),

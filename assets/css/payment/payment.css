@@ -1,0 +1,391 @@
+/* ============================================================================
+   SMS2 Student Portal — Payments Module Styles
+   Aligns with daan.css + Bootstrap 5 + BCP Navy/Blue palette
+   ============================================================================ */
+
+.pms-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.pms-kpi-card {
+    background: var(--card, #ffffff);
+    border: 1px solid var(--line, #e2e8f0);
+    border-top: 3px solid var(--brand, #0077b6);
+    border-radius: 14px;
+    padding: 1rem 1.15rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.pms-kpi-card--success { border-top-color: #16a34a; }
+.pms-kpi-card--warn { border-top-color: #d97706; }
+.pms-kpi-card--danger { border-top-color: #dc2626; }
+.pms-kpi-card--slate { border-top-color: #475569; }
+
+.pms-kpi-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--muted, #64748b);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.pms-kpi-val {
+    font-size: 1.45rem;
+    font-weight: 700;
+    color: var(--ink, #0f172a);
+    font-variant-numeric: tabular-nums;
+    margin: 0;
+}
+
+.pms-kpi-sub {
+    font-size: 0.8rem;
+    color: var(--muted, #64748b);
+}
+
+/* Status Pills */
+.pms-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.22rem 0.65rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.pms-pill--success { background: #dcfce7; color: #166534; }
+.pms-pill--warning { background: #fef3c7; color: #92400e; }
+.pms-pill--info { background: #dbeafe; color: #1e40af; }
+.pms-pill--danger { background: #fee2e2; color: #991b1b; }
+.pms-pill--neutral { background: #f1f5f9; color: #334155; }
+
+/* Banners */
+.pms-banner {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.9rem 1.1rem;
+    border-radius: 12px;
+    margin-bottom: 1.1rem;
+    font-size: 0.88rem;
+    line-height: 1.5;
+}
+
+.pms-banner i { font-size: 1.1rem; margin-top: 2px; }
+.pms-banner--warn { background: #fffbeb; border: 1px solid #fde68a; color: #78350f; }
+.pms-banner--info { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a; }
+.pms-banner--danger { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+.pms-banner--success { background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; }
+
+/* Collapsible Student Quick Guide */
+.pms-help-card {
+    background: var(--card, #ffffff);
+    border: 1px solid var(--line, #e2e8f0);
+    border-radius: 12px;
+    padding: 0.8rem 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.pms-help-card summary {
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.88rem;
+    color: var(--brand, #0077b6);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    list-style: none;
+}
+
+.pms-help-card summary::-webkit-details-marker { display: none; }
+
+.pms-help-list {
+    margin: 0.75rem 0 0.15rem;
+    padding-left: 1.25rem;
+    font-size: 0.85rem;
+    color: var(--muted, #475569);
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+/* Term & Pending Cards */
+.pms-term-card {
+    background: var(--card, #ffffff);
+    border: 1px solid var(--line, #e2e8f0);
+    border-radius: 14px;
+    padding: 1.15rem 1.25rem;
+    margin-bottom: 1rem;
+}
+
+.pms-term-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding-bottom: 0.8rem;
+    margin-bottom: 0.85rem;
+    border-bottom: 1px solid var(--line, #e2e8f0);
+}
+
+.pms-term-nums {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 0.9rem;
+}
+
+.pms-term-nums div {
+    background: var(--bg-soft, #f8fafc);
+    border-radius: 10px;
+    padding: 0.65rem 0.85rem;
+}
+
+.pms-term-nums small {
+    display: block;
+    font-size: 0.75rem;
+    color: var(--muted, #64748b);
+}
+
+.pms-term-nums strong {
+    font-size: 1.05rem;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Channel Picker */
+.pms-channel-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+    gap: 0.65rem;
+}
+
+.pms-channel-opt {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    border: 1.5px solid var(--line, #cbd5e1);
+    border-radius: 10px;
+    padding: 0.7rem 0.85rem;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.pms-channel-opt:has(input:checked) {
+    border-color: var(--brand, #0077b6);
+    background: rgba(0, 119, 182, 0.06);
+}
+
+/* QR Checkout Box */
+.pms-qr-box {
+    max-width: 480px;
+    margin: 0 auto;
+    text-align: center;
+    background: var(--card, #ffffff);
+    border: 1px solid var(--line, #e2e8f0);
+    border-radius: 16px;
+    padding: 1.5rem;
+}
+
+.pms-qr-img {
+    max-width: 260px;
+    width: 100%;
+    height: auto;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 0.5rem;
+    background: #ffffff;
+}
+
+/* Filter Pills (Toggleable) */
+.pms-filter-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-bottom: 1rem;
+}
+
+.pms-filter-pill {
+    border: 1px solid var(--line, #cbd5e1);
+    background: var(--card, #ffffff);
+    color: var(--ink, #334155);
+    border-radius: 999px;
+    padding: 0.3rem 0.8rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+}
+
+.pms-filter-pill.is-active {
+    background: var(--brand, #0077b6);
+    border-color: var(--brand, #0077b6);
+    color: #ffffff;
+}
+
+/* Timeline */
+.pms-timeline {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.pms-timeline-item {
+    border: 1px solid var(--line, #e2e8f0);
+    border-left: 3px solid var(--brand, #0077b6);
+    border-radius: 10px;
+    padding: 0.8rem 1rem;
+    background: var(--card, #ffffff);
+}
+
+.pms-timeline-item--student { border-left-color: #0ea5e9; }
+.pms-timeline-item--staff { border-left-color: #16a34a; }
+
+/* Printable BCP Invoice (Exempt) — Student's Copy */
+.pms-bcp-invoice {
+    max-width: 192mm;
+    margin: 0 auto;
+    background: #faf4e6;
+    color: #181818;
+    border: 1px solid #d4cbb8;
+    padding: 12mm 13mm 10mm;
+    box-shadow: 0 6px 24px rgba(15, 23, 42, 0.08);
+    font-family: Arial, Helvetica, sans-serif;
+}
+
+.pms-bcp-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 10px;
+}
+
+.pms-bcp-crest { width: 64px; height: auto; flex-shrink: 0; }
+
+.pms-bcp-school {
+    flex: 1;
+    text-align: center;
+    line-height: 1.32;
+}
+
+.pms-bcp-school h1 {
+    margin: 0;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: #111111;
+}
+
+.pms-bcp-school p { margin: 1px 0; font-size: 11px; color: #222222; }
+
+.pms-bcp-title-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin: 8px 0 10px;
+    gap: 12px;
+}
+
+.pms-bcp-inv-word {
+    text-align: right;
+    font-family: Georgia, "Times New Roman", serif;
+}
+
+.pms-bcp-inv-word strong { display: block; font-size: 20px; letter-spacing: 0.04em; }
+.pms-bcp-inv-word span { font-size: 12px; font-weight: 700; }
+
+.pms-bcp-inv-no { color: #d14343; font-weight: 700; font-size: 15px; }
+
+.pms-bcp-box {
+    border: 1.2px solid #1f1f1f;
+    padding: 8px 10px;
+    margin-bottom: 10px;
+    font-size: 12px;
+}
+
+.pms-bcp-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 10px;
+    font-size: 12px;
+}
+
+.pms-bcp-table th,
+.pms-bcp-table td {
+    border: 1px solid #1f1f1f;
+    padding: 5px 8px;
+}
+
+.pms-bcp-table th {
+    text-align: center;
+    font-weight: 700;
+    background: rgba(0, 0, 0, 0.03);
+}
+
+.pms-bcp-bottom {
+    display: grid;
+    grid-template-columns: 1.1fr 0.9fr;
+    gap: 14px;
+    margin-top: 8px;
+    font-size: 12px;
+}
+
+.pms-bcp-footer {
+    margin-top: 14px;
+    padding-top: 8px;
+    border-top: 1px dashed #6b7280;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    font-size: 11px;
+}
+
+.pms-bcp-copy {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+}
+
+@media print {
+    .pms-no-print,
+    .sp-topbar,
+    .sp-sidebar,
+    .sp-crumbs,
+    .sp-page-head,
+    .sp-backdrop,
+    footer {
+        display: none !important;
+    }
+
+    .sp-content,
+    .sp-main {
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+
+    .pms-bcp-invoice {
+        background: #ffffff !important;
+        border: 0 !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        max-width: 100% !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+}
