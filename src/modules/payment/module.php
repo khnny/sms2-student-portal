@@ -15,12 +15,12 @@ return [
     'enabled' => true,
     'api_prefix' => 'me/payments',
     'menu' => [
-        ['payment/index.php', 'Balance & Pay', 'fa-wallet'],
+        ['payment/index.php', 'SOA', 'fa-file-invoice-dollar'],
         ['payment/history.php', 'Payment History', 'fa-clock-rotate-left'],
         ['payment/concerns.php', 'Payment Concerns', 'fa-circle-question'],
     ],
     'nav' => [
-        ['payment/index.php', 'Balance & Pay', 'fa-wallet'],
+        ['payment/index.php', 'SOA', 'fa-file-invoice-dollar'],
         ['payment/history.php', 'Payment History', 'fa-clock-rotate-left'],
         ['payment/concerns.php', 'Payment Concerns', 'fa-circle-question'],
     ],
@@ -31,7 +31,7 @@ return [
         return match ($type) {
             'payment.billing_posted' => [
                 !empty($d['is_mid_term']) ? 'New Mid-Term Fee Added' : 'New Semester Billing Posted',
-                $msg !== '' ? $msg : 'A new fee has been added to your Statement of Account. Open Balance & Pay to view details.',
+                $msg !== '' ? $msg : 'A new fee has been added to your Statement of Account. Open SOA to view details.',
             ],
             'payment.verified' => [
                 'Payment Verified',

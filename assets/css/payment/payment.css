@@ -185,25 +185,284 @@
     background: rgba(0, 119, 182, 0.06);
 }
 
-/* QR Checkout Box */
+/* QR Checkout Box (Ported & Enhanced from Backup Student Portal) */
 .pms-qr-box {
-    max-width: 480px;
+    max-width: 490px;
     margin: 0 auto;
     text-align: center;
     background: var(--card, #ffffff);
     border: 1px solid var(--line, #e2e8f0);
     border-radius: 16px;
-    padding: 1.5rem;
+    padding: 1.75rem 1.5rem;
+    box-shadow: 0 8px 28px rgba(15, 23, 42, 0.08);
+}
+
+.pms-qr-apps {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.4rem;
+    margin-bottom: 0.5rem;
+}
+
+.pms-qr-app-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.22rem 0.65rem;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #0f172a;
+}
+
+.pms-qr-app-chip--gcash { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
+.pms-qr-app-chip--maya { background: #ecfdf5; border-color: #6ee7b7; color: #047857; }
+.pms-qr-app-chip--bpi { background: #fef2f2; border-color: #fca5a5; color: #b91c1c; }
+.pms-qr-app-chip--bdo { background: #eff6ff; border-color: #93c5fd; color: #1e3a8a; }
+.pms-qr-app-chip--gotyme { background: #ecfeff; border-color: #67e8f9; color: #0e7490; }
+.pms-qr-app-chip--maribank { background: #fff7ed; border-color: #fdba74; color: #c2410c; }
+
+.pms-qr-frame {
+    position: relative;
+    display: inline-block;
+    padding: 0.9rem;
+    margin-top: 0.85rem;
+    margin-bottom: 1rem;
+    background: #ffffff;
+    border: 1px solid rgba(148, 163, 184, 0.4);
+    border-radius: 1rem;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.11);
+}
+
+.pms-qr-countdown-pill {
+    position: absolute;
+    z-index: 2;
+    top: -15px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 0.28rem 0.75rem;
+    color: #ffffff;
+    background: #22a95a;
+    border: 3px solid #ffffff;
+    border-radius: 999px;
+    font-weight: 800;
+    font-size: 0.82rem;
+    font-variant-numeric: tabular-nums;
+    box-shadow: 0 4px 12px rgba(34, 169, 90, 0.25);
 }
 
 .pms-qr-img {
-    max-width: 260px;
+    max-width: 245px;
     width: 100%;
     height: auto;
-    border: 1px solid #e2e8f0;
-    border-radius: 12px;
-    padding: 0.5rem;
+    display: block;
     background: #ffffff;
+}
+
+.pms-qr-status {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55rem;
+    min-height: 44px;
+    padding: 0.65rem 1rem;
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 0.88rem;
+}
+
+.pms-qr-status--waiting { color: #854d0e; background: #fef3c7; border: 1px solid #fde68a; }
+.pms-qr-status--success { color: #166534; background: #dcfce7; border: 1px solid #bbf7d0; }
+.pms-qr-status--expired { color: #475569; background: #e2e8f0; border: 1px solid #cbd5e1; }
+.pms-qr-status--failed { color: #991b1b; background: #fee2e2; border: 1px solid #fecaca; }
+
+.pms-success-mark {
+    width: 72px;
+    height: 72px;
+    margin: 0 auto 1rem;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    color: #ffffff;
+    background: #22a95a;
+    font-size: 2rem;
+    box-shadow: 0 0 0 10px rgba(34, 169, 90, 0.14);
+}
+
+/* BCP Statement of Account (SOA) Layout */
+.pms-soa-topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.pms-soa-hero-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
+
+@media (max-width: 991.98px) {
+    .pms-soa-hero-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.pms-soa-hero-card {
+    background: var(--card, #ffffff);
+    border: 1px solid var(--line, #e2e8f0);
+    border-radius: 16px;
+    padding: 1.25rem 1.4rem;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+}
+
+.pms-soa-balance-big {
+    font-size: 2rem;
+    font-weight: 800;
+    color: var(--ink, #0f172a);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.15;
+    margin: 0.25rem 0 0.85rem;
+}
+
+.pms-soa-formula {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.65rem 0.95rem;
+    background: var(--bg-soft, #f8fafc);
+    border: 1px solid var(--line, #e2e8f0);
+    border-radius: 12px;
+}
+
+.pms-soa-formula-part small {
+    display: block;
+    font-size: 0.72rem;
+    color: var(--muted, #64748b);
+}
+
+.pms-soa-formula-part strong {
+    font-size: 0.92rem;
+    color: var(--ink, #0f172a);
+    font-variant-numeric: tabular-nums;
+}
+
+.pms-soa-formula-plus {
+    font-weight: 700;
+    color: #94a3b8;
+}
+
+.pms-soa-section {
+    background: var(--card, #ffffff);
+    border: 1px solid var(--line, #e2e8f0);
+    border-radius: 16px;
+    padding: 1.25rem 1.4rem;
+    margin-bottom: 1.1rem;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+}
+
+.pms-soa-section-head {
+    display: grid;
+    grid-template-columns: minmax(180px, 1.4fr) repeat(3, minmax(110px, 1fr));
+    gap: 0.75rem;
+    align-items: center;
+    padding-bottom: 0.85rem;
+    margin-bottom: 0.75rem;
+    border-bottom: 1px solid var(--line, #e2e8f0);
+}
+
+@media (max-width: 767.98px) {
+    .pms-soa-section-head {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+.pms-soa-section-title {
+    font-size: 0.84rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--ink, #0f172a);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.pms-soa-meta-col small {
+    display: block;
+    font-size: 0.73rem;
+    color: var(--muted, #64748b);
+    font-weight: 600;
+}
+
+.pms-soa-meta-col strong {
+    font-size: 0.96rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.pms-soa-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.pms-soa-list li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.52rem 0.25rem;
+    border-bottom: 1px solid rgba(226, 232, 240, 0.55);
+    font-size: 0.88rem;
+}
+
+.pms-soa-list li:last-child { border-bottom: 0; }
+
+.pms-soa-guide-card {
+    background: var(--card, #ffffff);
+    border: 1px solid var(--line, #e2e8f0);
+    border-left: 4px solid var(--brand, #0077b6);
+    border-radius: 16px;
+    padding: 1.25rem 1.4rem;
+    margin-bottom: 1.25rem;
+}
+
+.pms-qr-steps-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 0.85rem;
+    margin-top: 0.85rem;
+}
+
+.pms-qr-step-box {
+    border: 1px solid var(--line, #e2e8f0);
+    border-radius: 12px;
+    padding: 0.85rem 1rem;
+    background: var(--bg-soft, #f8fafc);
+    font-size: 0.84rem;
+    line-height: 1.45;
+}
+
+.pms-qr-step-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
+    background: var(--brand, #0077b6);
+    color: #ffffff;
+    font-size: 0.76rem;
+    font-weight: 800;
+    margin-right: 0.4rem;
 }
 
 /* Filter Pills (Toggleable) */

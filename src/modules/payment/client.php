@@ -281,7 +281,8 @@ function pms_dashboard_balance_summary(array $user): ?array
     }
 
     $data = $res['data'];
-    $rawBal = (string) ($data['consolidated_outstanding'] ?? $data['account']['consolidated_outstanding'] ?? '0.00');
+    $acct = is_array($data['account_summary'] ?? null) ? $data['account_summary'] : $data;
+    $rawBal = (string) ($acct['consolidated_outstanding'] ?? $data['consolidated_outstanding'] ?? '0.00');
     $balCentavos = pms_decimal_to_centavos($rawBal);
 
     return [
@@ -290,5 +291,132 @@ function pms_dashboard_balance_summary(array $user): ?array
         'cached' => (bool) $res['cached'],
         'cached_at' => $res['cached_at'],
         'available' => true,
+    ];
+}
+
+/**
+ * Groups SOA fee items into Tuition/Academic, Miscellaneous (Non-Academic), and Supplementary/Other
+ * buckets using exact integer centavos (zero PHP floats).
+ *
+ * @param list<array<string,mixed>> $items
+ * @return array{
+ *   tuition:array{items:list<array<string,mixed>>,assessed_centavos:int,paid_centavos:int,balance_centavos:int,status:string,billing_date:?string},
+ *   miscellaneous:array{items:list<array<string,mixed>>,assessed_centavos:int,paid_centavos:int,balance_centavos:int,status:string,billing_date:?string},
+ *   supplementary:array{items:list<array<string,mixed>>,assessed_centavos:int,paid_centavos:int,balance_centavos:int,status:string,billing_date:?string},
+ *   payable_options:list<array{value:string,allocation_context:string,billing_item_id:int,label:string,amount:string,amount_centavos:int}>
+ * }
+ */
+function pms_group_soa_items(array $items, ?string $defaultBillingDate = null): array
+{
+    $init = static fn (): array => [
+        'items' => [],
+        'assessed_centavos' => 0,
+        'paid_centavos' => 0,
+        'balance_centavos' => 0,
+        'status' => 'Paid',
+        'billing_date' => $defaultBillingDate,
+    ];
+    $buckets = [
+        'tuition' => $init(),
+        'miscellaneous' => $init(),
+        'supplementary' => $init(),
+    ];
+
+    $miscKeywords = ['MISC', 'REGISTRATION', 'LIBRARY', 'ATHLETIC', 'MEDICAL', 'DENTAL', 'CULTURAL', 'GUIDANCE', 'ENERGY', 'INTERNET', 'INSURANCE', 'COMMUNITY EXTENSION', 'SMS360', 'STUDENT DEVELOPMENT'];
+    $enrollmentEligibleCentavos = 0;
+    $specificPayables = [];
+
+    foreach ($items as $item) {
+        if (!is_array($item)) {
+            continue;
+        }
+        $feeName = (string) ($item['fee_name'] ?? 'Fee');
+        $feeUpper = strtoupper($feeName);
+        $explicitBucket = strtolower(trim((string) ($item['section_bucket'] ?? '')));
+        if (in_array($explicitBucket, ['tuition', 'miscellaneous', 'supplementary'], true)) {
+            $bucketKey = $explicitBucket;
+        } elseif (strtoupper((string) ($item['category_code'] ?? '')) === 'ACADEMIC' || str_contains($feeUpper, 'TUITION')) {
+            $bucketKey = 'tuition';
+        } else {
+            $isMisc = false;
+            foreach ($miscKeywords as $kw) {
+                if (str_contains($feeUpper, $kw)) {
+                    $isMisc = true;
+                    break;
+                }
+            }
+            $bucketKey = ($isMisc && !str_contains($feeUpper, 'CRAD') && !str_contains($feeUpper, 'RESEARCH') && !str_contains($feeUpper, 'RFID') && !str_contains($feeUpper, 'SSC') && !str_contains($feeUpper, 'LABORATORY'))
+                ? 'miscellaneous'
+                : 'supplementary';
+        }
+
+        $assessedC = pms_decimal_to_centavos((string) ($item['effective_amount'] ?? $item['original_amount'] ?? '0.00'));
+        $paidC = pms_decimal_to_centavos((string) ($item['net_allocated'] ?? '0.00'))
+            + pms_decimal_to_centavos((string) ($item['credit_applications'] ?? '0.00'));
+        $balC = pms_decimal_to_centavos((string) ($item['outstanding'] ?? '0.00'));
+
+        $buckets[$bucketKey]['items'][] = $item;
+        $buckets[$bucketKey]['assessed_centavos'] += $assessedC;
+        $buckets[$bucketKey]['paid_centavos'] += $paidC;
+        $buckets[$bucketKey]['balance_centavos'] += $balC;
+        if (!empty($item['billing_date']) && $buckets[$bucketKey]['billing_date'] === $defaultBillingDate) {
+            $buckets[$bucketKey]['billing_date'] = (string) $item['billing_date'];
+        }
+
+        // Context-aware online payable options (strictly exclude Tuition online per school policy)
+        $onlinePayable = array_key_exists('online_payable', $item) ? (bool) $item['online_payable'] : ($bucketKey !== 'tuition');
+        if ($onlinePayable && $balC > 0) {
+            $srcCtx = trim((string) ($item['source_context'] ?? 'Enrollment Assessment'));
+            $isEnrollmentCtx = in_array($srcCtx, ['Enrollment Assessment', 'Enrollment', ''], true);
+            if ($isEnrollmentCtx && $bucketKey === 'miscellaneous') {
+                $enrollmentEligibleCentavos += $balC;
+            } else {
+                $iid = (int) ($item['billing_item_id'] ?? 0);
+                if ($iid > 0) {
+                    $specificPayables[] = [
+                        'value' => 'SPECIFIC_ITEM|' . $iid,
+                        'allocation_context' => 'SPECIFIC_ITEM',
+                        'billing_item_id' => $iid,
+                        'label' => $feeName . ($srcCtx !== '' && !$isEnrollmentCtx ? ' (' . $srcCtx . ')' : ''),
+                        'amount' => pms_centavos_to_decimal($balC),
+                        'amount_centavos' => $balC,
+                    ];
+                }
+            }
+        }
+    }
+
+    foreach ($buckets as $k => $b) {
+        if ($b['items'] === []) {
+            $buckets[$k]['status'] = 'Paid';
+        } elseif ($b['balance_centavos'] <= 0) {
+            $buckets[$k]['status'] = 'Paid';
+        } elseif ($b['paid_centavos'] > 0) {
+            $buckets[$k]['status'] = 'Partial';
+        } else {
+            $buckets[$k]['status'] = 'Unpaid';
+        }
+    }
+
+    $payableOptions = [];
+    if ($enrollmentEligibleCentavos > 0) {
+        $payableOptions[] = [
+            'value' => 'ENROLLMENT_PRIORITY|0',
+            'allocation_context' => 'ENROLLMENT_PRIORITY',
+            'billing_item_id' => 0,
+            'label' => 'Enrollment / Miscellaneous Fees (Priority Allocation)',
+            'amount' => pms_centavos_to_decimal($enrollmentEligibleCentavos),
+            'amount_centavos' => $enrollmentEligibleCentavos,
+        ];
+    }
+    foreach ($specificPayables as $sp) {
+        $payableOptions[] = $sp;
+    }
+
+    return [
+        'tuition' => $buckets['tuition'],
+        'miscellaneous' => $buckets['miscellaneous'],
+        'supplementary' => $buckets['supplementary'],
+        'payable_options' => $payableOptions,
     ];
 }

@@ -22,13 +22,29 @@ $res = ($studentRef !== null && $configured)
     : null;
 
 $data = ($res && $res['ok'] && is_array($res['data'])) ? $res['data'] : null;
-$officialPayments = is_array($data['official_payments'] ?? $data['payments'] ?? null) ? ($data['official_payments'] ?? $data['payments']) : [];
+$allPayments = is_array($data['payments'] ?? null) ? $data['payments'] : [];
+if (isset($data['official_payments']) && is_array($data['official_payments'])) {
+    $officialPayments = $data['official_payments'];
+    $attempts = is_array($data['gateway_attempts'] ?? $data['attempts'] ?? null) ? ($data['gateway_attempts'] ?? $data['attempts']) : [];
+} else {
+    $officialPayments = [];
+    $attempts = [];
+    foreach ($allPayments as $pRow) {
+        if (!is_array($pRow)) {
+            continue;
+        }
+        if (strtolower(trim((string) ($pRow['payment_status'] ?? ''))) === 'verified') {
+            $officialPayments[] = $pRow;
+        } else {
+            $attempts[] = $pRow;
+        }
+    }
+}
 $schoolSales = is_array($data['school_sales'] ?? null) ? $data['school_sales'] : [];
-$attempts = is_array($data['gateway_attempts'] ?? $data['attempts'] ?? null) ? ($data['gateway_attempts'] ?? $data['attempts']) : [];
 
 portal_header('Payment History', 'payment/history.php', $user, 'View verified tuition payments, school store purchases, and print official BCP Invoices.');
 ?>
-<link rel="stylesheet" href="assets/css/payment/payment.css?v=1">
+<link rel="stylesheet" href="assets/css/payment/payment.css?v=2">
 
 <?= pms_quick_guide('history') ?>
 
@@ -62,8 +78,11 @@ portal_header('Payment History', 'payment/history.php', $user, 'View verified tu
                 <i class="fa-solid fa-clock me-1"></i>Pending &amp; Past Attempts (<?= count($attempts) ?>)
             </a>
         </div>
-        <div style="min-width:220px;max-width:320px;width:100%;">
-            <input type="search" class="form-control form-control-sm" placeholder="Filter by receipt, ref, or item..." data-pms-filter-input=".pms-hist-row">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <a class="btn btn-soft btn-sm" href="payment/index.php"><i class="fa-solid fa-file-invoice-dollar me-1"></i>Back to SOA</a>
+            <div style="min-width:200px;max-width:280px;">
+                <input type="search" class="form-control form-control-sm" placeholder="Filter by receipt, ref, or item..." data-pms-filter-input=".pms-hist-row">
+            </div>
         </div>
     </div>
 
@@ -78,7 +97,7 @@ portal_header('Payment History', 'payment/history.php', $user, 'View verified tu
                             <tr>
                                 <th>Date Verified</th>
                                 <th>Receipt / OR No.</th>
-                                <th>Term</th>
+                                <th>Type / Term</th>
                                 <th>Method</th>
                                 <th class="text-end">Amount</th>
                                 <th>Status</th>
@@ -88,12 +107,15 @@ portal_header('Payment History', 'payment/history.php', $user, 'View verified tu
                         <tbody>
                             <?php foreach ($officialPayments as $p):
                                 $recNo = (string) ($p['receipt_number'] ?: $p['reference_number'] ?: '—');
-                                $termStr = trim((string) ($p['semester'] ?? '') . ' ' . (string) ($p['academic_year'] ?? '')) ?: '—';
+                                $termStr = trim((string) ($p['semester'] ?? '') . ' ' . (string) ($p['academic_year'] ?? ''));
+                                if ($termStr === '') {
+                                    $termStr = trim((string) ($p['transaction_type'] ?? '')) ?: ('Billing #' . (int) ($p['billing_id'] ?? 0));
+                                }
                                 $chanStr = trim((string) ($p['payment_method'] ?? '') . ' ' . (string) ($p['payment_channel'] ?? ''));
                                 $searchKey = strtolower($recNo . ' ' . (string) ($p['reference_number'] ?? '') . ' ' . $termStr . ' ' . $chanStr);
                             ?>
                                 <tr class="pms-hist-row" data-search="<?= e($searchKey) ?>">
-                                    <td><?= e(portal_date((string) ($p['verified_at'] ?? $p['created_at'] ?? ''), 'M j, Y g:i A')) ?></td>
+                                    <td><?= e(portal_date((string) ($p['verified_at'] ?? $p['payment_date'] ?? $p['created_at'] ?? ''), 'M j, Y g:i A')) ?></td>
                                     <td class="fw-semibold"><?= e($recNo) ?></td>
                                     <td><?= e($termStr) ?></td>
                                     <td><?= e($chanStr) ?></td>
@@ -134,14 +156,28 @@ portal_header('Payment History', 'payment/history.php', $user, 'View verified tu
                             <?php foreach ($schoolSales as $s):
                                 $sId = (int) ($s['cash_sale_id'] ?? $s['sale_id'] ?? 0);
                                 $sRec = (string) ($s['receipt_number'] ?? '—');
-                                $sItems = (string) ($s['items_summary'] ?? 'School Merchandise');
-                                $gross = (string) ($s['total_amount'] ?? '0.00');
-                                $net = (string) ($s['net_amount'] ?? $gross);
+                                $itemParts = [];
+                                if (is_array($s['items'] ?? null)) {
+                                    foreach ($s['items'] as $si) {
+                                        if (!is_array($si)) {
+                                            continue;
+                                        }
+                                        $nm = trim((string) ($si['item_name'] ?? 'Item'));
+                                        $vr = trim((string) ($si['variant_name'] ?? ''));
+                                        $qt = (int) ($si['quantity'] ?? 1);
+                                        $itemParts[] = $nm . ($vr !== '' ? ' (' . $vr . ')' : '') . ' ×' . $qt;
+                                    }
+                                }
+                                $sItems = $itemParts !== []
+                                    ? implode(', ', $itemParts)
+                                    : (string) ($s['items_summary'] ?? 'School Merchandise');
+                                $gross = (string) ($s['gross_total'] ?? $s['total_amount'] ?? '0.00');
+                                $net = (string) ($s['net_total'] ?? $s['net_amount'] ?? $gross);
                                 $sStatus = (string) ($s['status'] ?? 'Completed');
                                 $searchKey = strtolower($sRec . ' ' . $sItems . ' ' . $sStatus);
                             ?>
                                 <tr class="pms-hist-row" data-search="<?= e($searchKey) ?>">
-                                    <td><?= e(portal_date((string) ($s['created_at'] ?? ''), 'M j, Y g:i A')) ?></td>
+                                    <td><?= e(portal_date((string) ($s['sold_at'] ?? $s['created_at'] ?? ''), 'M j, Y g:i A')) ?></td>
                                     <td class="fw-semibold"><?= e($sRec) ?></td>
                                     <td><?= e($sItems) ?></td>
                                     <td class="text-end"><?= e(pms_peso($gross)) ?></td>
@@ -206,5 +242,5 @@ portal_header('Payment History', 'payment/history.php', $user, 'View verified tu
     </section>
 <?php endif; ?>
 
-<script src="assets/js/payment/checkout.js?v=1" defer></script>
+<script src="assets/js/payment/checkout.js?v=2" defer></script>
 <?php portal_footer();

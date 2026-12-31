@@ -60,6 +60,30 @@ pmsSmokeCheck(pms_peso('-500.00') === '-₱500.00', 'pms_peso() formats negative
 pmsSmokeCheck(pms_amount_in_words('1500.00') === 'One Thousand Five Hundred Pesos Only', 'pms_amount_in_words() formats whole pesos');
 pmsSmokeCheck(pms_amount_in_words('1500.75') === 'One Thousand Five Hundred Pesos and 75/100 Only', 'pms_amount_in_words() formats centavos');
 
+// 5. SOA grouping (exact centavos, Tuition excluded from non-Tuition online selector)
+$grouped = pms_group_soa_items([
+    ['billing_item_id' => 1, 'fee_name' => 'Academic Tuition Fee', 'section_bucket' => 'tuition', 'online_payable' => false, 'effective_amount' => '6877.00', 'net_allocated' => '5377.00', 'credit_applications' => '0.00', 'outstanding' => '1500.00'],
+    ['billing_item_id' => 2, 'fee_name' => 'Library', 'section_bucket' => 'miscellaneous', 'online_payable' => true, 'source_context' => 'Enrollment Assessment', 'effective_amount' => '600.00', 'net_allocated' => '100.00', 'credit_applications' => '0.00', 'outstanding' => '500.00'],
+    ['billing_item_id' => 3, 'fee_name' => 'Laboratory', 'section_bucket' => 'supplementary', 'online_payable' => true, 'source_context' => 'Manual', 'effective_amount' => '614.00', 'net_allocated' => '0.00', 'credit_applications' => '0.00', 'outstanding' => '614.00'],
+    ['billing_item_id' => 4, 'fee_name' => 'SSC Membership', 'section_bucket' => 'supplementary', 'online_payable' => true, 'source_context' => 'Manual', 'effective_amount' => '50.00', 'net_allocated' => '50.00', 'credit_applications' => '0.00', 'outstanding' => '0.00'],
+]);
+pmsSmokeCheck($grouped['tuition']['balance_centavos'] === 150000, 'pms_group_soa_items() computes exact Tuition centavo balance');
+pmsSmokeCheck($grouped['miscellaneous']['balance_centavos'] === 50000, 'pms_group_soa_items() computes exact Miscellaneous centavo balance');
+pmsSmokeCheck($grouped['supplementary']['balance_centavos'] === 61400, 'pms_group_soa_items() computes exact Supplementary centavo balance');
+pmsSmokeCheck(
+    ($grouped['tuition']['balance_centavos'] + $grouped['miscellaneous']['balance_centavos'] + $grouped['supplementary']['balance_centavos']) === 261400,
+    'pms_group_soa_items() sums grand balance in exact centavos'
+);
+pmsSmokeCheck(count($grouped['payable_options']) === 2, 'pms_group_soa_items() excludes Tuition and already-paid items from payable_options');
+pmsSmokeCheck(
+    ($grouped['payable_options'][0]['allocation_context'] ?? '') === 'ENROLLMENT_PRIORITY'
+    && ($grouped['payable_options'][0]['amount_centavos'] ?? 0) === 50000
+    && ($grouped['payable_options'][1]['allocation_context'] ?? '') === 'SPECIFIC_ITEM'
+    && ($grouped['payable_options'][1]['billing_item_id'] ?? 0) === 3
+    && ($grouped['payable_options'][1]['amount_centavos'] ?? 0) === 61400,
+    'pms_group_soa_items() separates ENROLLMENT_PRIORITY miscellaneous vs SPECIFIC_ITEM supplementary options'
+);
+
 $phpCheckFiles = [
     'src/modules/payment/client.php',
     'src/modules/payment/helpers.php',
@@ -78,9 +102,10 @@ foreach ($phpCheckFiles as $rel) {
     pmsSmokeCheck(!preg_match('/\(\s*float\s*\)|\bfloatval\s*\(/i', $src), "Zero PHP float casts in {$rel}");
 }
 
-// 5. Module contract & webhook notifications
+// 6. Module contract, SOA rename & webhook notifications
 $mod = require $root . '/src/modules/payment/module.php';
 pmsSmokeCheck(($mod['enabled'] ?? false) === true, 'src/modules/payment/module.php has enabled => true');
+pmsSmokeCheck(($mod['nav'][0][1] ?? '') === 'SOA' && ($mod['menu'][0][1] ?? '') === 'SOA', 'Sidebar primary Payment item is renamed to SOA');
 pmsSmokeCheck(in_array('payment.', (array) ($mod['webhooks'] ?? []), true), 'Payments module owns payment.* webhooks');
 
 $msgFn = $mod['message'];
@@ -90,7 +115,24 @@ pmsSmokeCheck($msgFn('payment.verified', ['message' => 'Paid'])[0] === 'Payment 
 pmsSmokeCheck($msgFn('payment.concern_updated', ['message' => 'Replied'])[0] === 'Payment Concern Updated', 'Payment concern updated webhook title');
 pmsSmokeCheck($msgFn('payment.credit_updated', ['message' => 'Credited'])[0] === 'Student Account Credit Updated', 'Student credit updated webhook title');
 
-// 6. Webhook dual-secret event-scoping & CRAD Step 9 button check
+// 7. 1:1 PMS API payload key parity & QR Ph practical student guide checks
+$checkoutSrc = (string) file_get_contents($root . '/payment/checkout.php');
+pmsSmokeCheck(str_contains($checkoutSrc, "'allocation_context'") && str_contains($checkoutSrc, "'billing_item_id'") && !str_contains($checkoutSrc, "'allocation_mode'"), 'payment/checkout.php uses exact PMS allocation_context & billing_item_id keys');
+
+$concernsSrc = (string) file_get_contents($root . '/payment/concerns.php');
+pmsSmokeCheck(
+    str_contains($concernsSrc, "'concern_category'")
+    && str_contains($concernsSrc, "'hellomoney_reference'")
+    && str_contains($concernsSrc, "'aub_reference'")
+    && str_contains($concernsSrc, "'payment_date'")
+    && str_contains($concernsSrc, "'claimed_amount'"),
+    'payment/concerns.php submits exact PMS concern allowlist keys'
+);
+
+$soaSrc = (string) file_get_contents($root . '/payment/index.php');
+pmsSmokeCheck(str_contains($soaSrc, 'Statement of Account (SOA)') && str_contains($soaSrc, 'How to Pay Online via QR Ph'), 'payment/index.php renders SOA layout & student QR Ph payment guide');
+
+// 8. Webhook dual-secret event-scoping & CRAD Step 9 button check
 $whSrc = (string) file_get_contents($root . '/webhook.php');
 pmsSmokeCheck(str_contains($whSrc, "str_starts_with(\$eventType, 'payment.')") && str_contains($whSrc, 'PORTAL_PMS_WEBHOOK_SECRET'), 'webhook.php scopes PORTAL_PMS_WEBHOOK_SECRET strictly to payment.* events');
 pmsSmokeCheck(str_contains($whSrc, 'hash_equals($expected, $signature)'), 'webhook.php uses constant-time hash_equals');

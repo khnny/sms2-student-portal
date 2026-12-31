@@ -28,7 +28,7 @@ $r = ($res && $res['ok'] && is_array($res['data'])) ? $res['data'] : null;
 
 portal_header('Official Invoice (Student\'s Copy)', 'payment/history.php', $user, 'Printable Bestlink College of the Philippines Invoice (Exempt).');
 ?>
-<link rel="stylesheet" href="assets/css/payment/payment.css?v=1">
+<link rel="stylesheet" href="assets/css/payment/payment.css?v=2">
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pms-no-print">
     <a class="btn btn-soft btn-sm" href="payment/history.php<?= $type === 'cash_sale' ? '?tab=store' : '' ?>">
@@ -48,20 +48,23 @@ portal_header('Official Invoice (Student\'s Copy)', 'payment/history.php', $user
     </div>
 <?php else:
     $invNo = (string) ($r['receipt_number'] ?: $r['reference_number'] ?: ('INV-' . $id));
-    $issuedRaw = (string) ($r['verified_at'] ?? $r['created_at'] ?? '');
+    $issuedRaw = (string) ($r['verified_at'] ?? $r['sold_at'] ?? $r['payment_date'] ?? $r['created_at'] ?? '');
     $issuedSlash = $issuedRaw !== '' ? date('m/d/Y', strtotime($issuedRaw) ?: time()) : date('m/d/Y');
     $issuedDash = $issuedRaw !== '' ? date('m-d-Y', strtotime($issuedRaw) ?: time()) : date('m-d-Y');
     $seriesNo = ($type === 'cash_sale' ? 'SS-SER-' : 'OR-SER-') . ($issuedRaw !== '' ? date('Y', strtotime($issuedRaw) ?: time()) : date('Y'));
-    $studentName = (string) ($r['student_name'] ?? $r['full_name'] ?? $user['name']);
+    $studentName = (string) ($r['full_name'] ?? $r['student_name'] ?? $user['name']);
     $studentNo = (string) ($r['student_number'] ?? $studentRef);
     $lines = is_array($r['items'] ?? $r['allocations'] ?? null) ? ($r['items'] ?? $r['allocations']) : [];
-    $grossStr = (string) ($r['gross_amount'] ?? $r['total_amount'] ?? $r['amount'] ?? '0.00');
-    $refundStr = (string) ($r['refunded_amount'] ?? '0.00');
-    $netStr = (string) ($r['net_amount'] ?? $r['amount'] ?? $grossStr);
+    $grossStr = (string) ($r['gross_total'] ?? $r['gross_amount'] ?? $r['total_amount'] ?? $r['amount'] ?? '0.00');
+    $refundStr = (string) ($r['refunded_total'] ?? $r['refunded_amount'] ?? '0.00');
+    $netStr = (string) ($r['net_total'] ?? $r['net_amount'] ?? $r['amount'] ?? $grossStr);
     $refundC = pms_decimal_to_centavos($refundStr);
     $words = pms_amount_in_words($netStr);
     $cashierName = (string) ($r['cashier_name'] ?? $r['verified_by_name'] ?? 'Official System Verification');
     $blankRows = max(0, 6 - max(1, count($lines)));
+    $channelDisplay = $type === 'cash_sale'
+        ? 'Cashier School Store (Cash)'
+        : (trim((string) ($r['payment_method'] ?? '') . ' ' . (string) ($r['payment_channel'] ?? '')) ?: 'Official Payment');
 ?>
     <article class="pms-bcp-invoice" aria-label="Bestlink College of the Philippines Invoice Exempt">
         <div class="pms-bcp-head">
@@ -96,7 +99,7 @@ portal_header('Official Invoice (Student\'s Copy)', 'payment/history.php', $user
             <div class="fw-bold mb-1">SOLD TO:</div>
             <div>Registered Name: <strong><?= e($studentName) ?></strong> (<?= e($studentNo) ?>)</div>
             <div>TIN: —</div>
-            <div>Payment Channel: <?= e(trim((string) ($r['payment_method'] ?? '') . ' ' . (string) ($r['payment_channel'] ?? '')) ?: 'Official Payment') ?></div>
+            <div>Payment Channel: <?= e($channelDisplay) ?></div>
         </div>
 
         <table class="pms-bcp-table">
@@ -118,10 +121,12 @@ portal_header('Official Invoice (Student\'s Copy)', 'payment/history.php', $user
                     </tr>
                 <?php else: ?>
                     <?php foreach ($lines as $ln):
-                        $desc = (string) ($ln['description'] ?? $ln['fee_name'] ?? $ln['item_name'] ?? 'Fee Item');
+                        $baseDesc = (string) ($ln['item_name'] ?? $ln['fee_name'] ?? $ln['description'] ?? 'Fee Item');
+                        $variantStr = trim((string) ($ln['variant_name'] ?? ''));
+                        $desc = $variantStr !== '' ? ($baseDesc . ' (' . $variantStr . ')') : $baseDesc;
                         $qty = (int) ($ln['quantity'] ?? 1);
-                        $unitAmt = (string) ($ln['unit_price'] ?? $ln['allocated_amount'] ?? $ln['line_total'] ?? $ln['amount'] ?? '0.00');
-                        $lineAmt = (string) ($ln['line_total'] ?? $ln['allocated_amount'] ?? $ln['amount'] ?? $unitAmt);
+                        $unitAmt = (string) ($ln['unit_price'] ?? $ln['allocated_amount'] ?? $ln['gross_line_total'] ?? $ln['line_total'] ?? $ln['amount'] ?? '0.00');
+                        $lineAmt = (string) ($ln['gross_line_total'] ?? $ln['line_total'] ?? $ln['allocated_amount'] ?? $ln['amount'] ?? $unitAmt);
                     ?>
                         <tr>
                             <td><?= e($desc) ?></td>

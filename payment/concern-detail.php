@@ -70,10 +70,11 @@ $latestRequest = is_array($c['latest_officer_request'] ?? null) ? $c['latest_off
 
 portal_header('Payment Concern #' . $concernId, 'payment/concerns.php', $user, 'Track Accounting Officer review progress and reply if additional information is requested.');
 ?>
-<link rel="stylesheet" href="assets/css/payment/payment.css?v=1">
+<link rel="stylesheet" href="assets/css/payment/payment.css?v=2">
 
-<div class="mb-3">
+<div class="d-flex flex-wrap gap-2 mb-3">
     <a class="btn btn-soft btn-sm" href="payment/concerns.php"><i class="fa-solid fa-arrow-left me-1"></i>Back to Payment Concerns</a>
+    <a class="btn btn-soft btn-sm" href="payment/index.php"><i class="fa-solid fa-file-invoice-dollar me-1"></i>View SOA</a>
 </div>
 
 <?php if ($c === null): ?>
@@ -83,6 +84,14 @@ portal_header('Payment Concern #' . $concernId, 'payment/concerns.php', $user, '
     </div>
 <?php else:
     $wfStatus = (string) ($c['workflow_status'] ?? $c['status'] ?? 'Submitted');
+    $categoryLabel = (string) ($c['concern_category'] ?? $c['concern_type'] ?? 'Payment Concern');
+    $hmRef = trim((string) ($c['hellomoney_reference'] ?? ''));
+    $aubRef = trim((string) ($c['aub_reference'] ?? $c['reference_number'] ?? ''));
+    $claimedAmt = (string) ($c['claimed_amount'] ?? '0.00');
+    $claimedDate = trim((string) ($c['claimed_payment_date'] ?? ''));
+    $submittedAt = (string) ($c['submitted_at'] ?? $c['created_at'] ?? '');
+    $resSummary = trim((string) ($c['resolution_summary'] ?? ''));
+    $rejReason = trim((string) ($c['rejection_reason'] ?? ''));
 ?>
     <?php if ($canReply): ?>
         <div class="pms-banner pms-banner--warn" role="alert">
@@ -94,20 +103,54 @@ portal_header('Payment Concern #' . $concernId, 'payment/concerns.php', $user, '
                 <?php endif; ?>
             </div>
         </div>
+    <?php elseif (strcasecmp($wfStatus, 'Resolved') === 0 && $resSummary !== ''): ?>
+        <div class="pms-banner pms-banner--success" role="status">
+            <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+            <div>
+                <strong>Concern Resolved</strong>
+                <div class="mt-1"><?= nl2br(e($resSummary)) ?></div>
+            </div>
+        </div>
+    <?php elseif (strcasecmp($wfStatus, 'Rejected') === 0 && $rejReason !== ''): ?>
+        <div class="pms-banner pms-banner--danger" role="alert">
+            <i class="fa-solid fa-circle-xmark" aria-hidden="true"></i>
+            <div>
+                <strong>Concern Rejected</strong>
+                <div class="mt-1"><?= nl2br(e($rejReason)) ?></div>
+            </div>
+        </div>
     <?php endif; ?>
 
     <section class="portal-card mb-3">
         <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 pb-3 mb-3 border-bottom">
             <div>
-                <h2 class="h5 fw-bold mb-1"><?= e((string) ($c['concern_type'] ?? 'Payment Concern')) ?> · #<?= e((string) $concernId) ?></h2>
+                <h2 class="h5 fw-bold mb-1"><?= e($categoryLabel) ?> · #<?= e((string) $concernId) ?></h2>
                 <div class="small text-muted">
-                    Submitted <?= e(portal_date((string) ($c['created_at'] ?? ''), 'M j, Y g:i A')) ?>
-                    <?php if (!empty($c['aub_reference']) || !empty($c['reference_number'])): ?>
-                        · Ref: <strong><?= e((string) ($c['aub_reference'] ?? $c['reference_number'])) ?></strong>
+                    Submitted <?= e(portal_date($submittedAt, 'M j, Y g:i A')) ?>
+                    <?php if ($hmRef !== ''): ?>
+                        · HelloMoney Ref: <strong><?= e($hmRef) ?></strong>
+                    <?php endif; ?>
+                    <?php if ($aubRef !== ''): ?>
+                        · AUB Ref: <strong><?= e($aubRef) ?></strong>
                     <?php endif; ?>
                 </div>
             </div>
             <?= pms_status_badge($wfStatus) ?>
+        </div>
+
+        <div class="row g-2 mb-3">
+            <div class="col-sm-4">
+                <div class="small text-muted">Claimed Amount</div>
+                <div class="fw-bold"><?= e(pms_peso($claimedAmt)) ?></div>
+            </div>
+            <div class="col-sm-4">
+                <div class="small text-muted">Claimed Payment Date</div>
+                <div class="fw-semibold"><?= e($claimedDate !== '' ? portal_date($claimedDate, 'M j, Y') : '—') ?></div>
+            </div>
+            <div class="col-sm-4">
+                <div class="small text-muted">Last Updated</div>
+                <div class="fw-semibold"><?= e(portal_date((string) ($c['updated_at'] ?? $submittedAt), 'M j, Y g:i A')) ?></div>
+            </div>
         </div>
 
         <p class="mb-3"><?= nl2br(e((string) ($c['description'] ?? ''))) ?></p>
@@ -115,7 +158,7 @@ portal_header('Payment Concern #' . $concernId, 'payment/concerns.php', $user, '
         <?php if (!empty($c['receipt']['has_receipt']) || !empty($c['has_receipt'])): ?>
             <div class="small text-muted border rounded-3 p-2 bg-light">
                 <i class="fa-solid fa-paperclip me-1"></i>
-                Attached receipt on file: <strong><?= e((string) ($c['receipt']['filename'] ?? 'Receipt Image')) ?></strong>
+                Attached receipt on file: <strong><?= e((string) ($c['receipt']['file_name'] ?? $c['receipt']['filename'] ?? 'Receipt Image')) ?></strong>
                 <?php if (!empty($c['receipt']['mime_type'])): ?>
                     (<?= e((string) $c['receipt']['mime_type']) ?>)
                 <?php endif; ?>
@@ -150,16 +193,18 @@ portal_header('Payment Concern #' . $concernId, 'payment/concerns.php', $user, '
         <?php else: ?>
             <ul class="pms-timeline">
                 <?php foreach ($timeline as $ev):
-                    $actor = strtolower((string) ($ev['actor_role'] ?? $ev['actor'] ?? 'staff'));
+                    $actor = strtolower((string) ($ev['actor'] ?? $ev['actor_role'] ?? 'accounting'));
                     $isStu = str_contains($actor, 'student');
+                    $evHeading = (string) ($ev['summary'] ?? $ev['label'] ?? $ev['action'] ?? ($isStu ? 'Student Response' : 'Accounting Update'));
+                    $evMsg = trim((string) ($ev['message'] ?? $ev['note'] ?? ''));
                 ?>
                     <li class="pms-timeline-item <?= $isStu ? 'pms-timeline-item--student' : 'pms-timeline-item--staff' ?>">
                         <div class="d-flex flex-wrap justify-content-between gap-2 mb-1">
-                            <strong><?= e((string) ($ev['label'] ?? $ev['action'] ?? ($isStu ? 'Student Response' : 'Accounting Update'))) ?></strong>
+                            <strong><?= e($evHeading) ?></strong>
                             <span class="small text-muted"><?= e(portal_date((string) ($ev['created_at'] ?? ''), 'M j, Y g:i A')) ?></span>
                         </div>
-                        <?php if (!empty($ev['message']) || !empty($ev['note'])): ?>
-                            <div class="small"><?= nl2br(e((string) ($ev['message'] ?? $ev['note']))) ?></div>
+                        <?php if ($evMsg !== ''): ?>
+                            <div class="small"><?= nl2br(e($evMsg)) ?></div>
                         <?php endif; ?>
                     </li>
                 <?php endforeach; ?>

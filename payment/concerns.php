@@ -16,7 +16,17 @@ $user = portal_require_login();
 $studentRef = pms_student_ref($user);
 $configured = pms_is_configured();
 
-// Handle New Concern Submission
+$allowedCategories = [
+    'Payment Not Reflected',
+    'Incorrect Payment Amount',
+    'Duplicate Payment',
+    'Incorrect Payment Allocation',
+    'Missing or Invalid Payment Reference',
+    'Bank Transfer Verification',
+    'Other Payment-Related Concerns',
+];
+
+// Handle New Concern Submission (1:1 parity with StudentPortalRestController::buildAllowedConcernPayload)
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     if (!portal_csrf_ok()) {
         portal_flash('Your form session expired. Please try again.', 'warning');
@@ -27,12 +37,30 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         portal_redirect('payment/concerns.php');
     }
 
-    $concernType = trim((string) ($_POST['concern_type'] ?? 'Missing Payment'));
-    $referenceNo = trim((string) ($_POST['reference_number'] ?? ''));
-    $amountClaimed = trim((string) ($_POST['amount'] ?? ''));
+    $concernCategory = trim((string) ($_POST['concern_category'] ?? ''));
+    $hmRef = strtoupper(trim((string) ($_POST['hellomoney_reference'] ?? '')));
+    $aubRef = strtoupper(trim((string) ($_POST['aub_reference'] ?? '')));
+    $paymentDate = trim((string) ($_POST['payment_date'] ?? ''));
+    $claimedAmount = trim((string) ($_POST['claimed_amount'] ?? ''));
     $description = trim((string) ($_POST['description'] ?? ''));
     $idemKey = trim((string) ($_POST['idempotency_key'] ?? '')) ?: pms_uuid_v4();
 
+    if (!in_array($concernCategory, $allowedCategories, true)) {
+        portal_flash('Please select one of the supported payment concern categories.', 'warning');
+        portal_redirect('payment/concerns.php');
+    }
+    if ($hmRef === '' || mb_strlen($hmRef) > 120) {
+        portal_flash('Please enter your HelloMoney or online payment reference number.', 'warning');
+        portal_redirect('payment/concerns.php');
+    }
+    if (!preg_match('/^20\d{2}-\d{2}-\d{2}$/', $paymentDate)) {
+        portal_flash('Please provide a valid payment date (YYYY-MM-DD).', 'warning');
+        portal_redirect('payment/concerns.php');
+    }
+    if (!preg_match('/^\d+(\.\d{1,2})?$/', $claimedAmount) || pms_decimal_to_centavos($claimedAmount) <= 0) {
+        portal_flash('Please enter a valid claimed payment amount greater than zero.', 'warning');
+        portal_redirect('payment/concerns.php');
+    }
     if ($description === '' || mb_strlen($description) < 10) {
         portal_flash('Please describe your payment concern clearly (at least 10 characters).', 'warning');
         portal_redirect('payment/concerns.php');
@@ -45,15 +73,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     }
 
     $payload = [
-        'concern_type' => $concernType,
+        'concern_category' => $concernCategory,
+        'hellomoney_reference' => $hmRef,
+        'aub_reference' => $aubRef,
+        'payment_date' => $paymentDate,
+        'claimed_amount' => pms_centavos_to_decimal(pms_decimal_to_centavos($claimedAmount)),
         'description' => $description,
     ];
-    if ($referenceNo !== '') {
-        $payload['reference_number'] = $referenceNo;
-    }
-    if ($amountClaimed !== '' && preg_match('/^\d+(\.\d{1,2})?$/', $amountClaimed)) {
-        $payload['amount'] = $amountClaimed;
-    }
     if ($upload['present'] && is_array($upload['attachment'])) {
         $payload['receipt_attachment'] = $upload['attachment'];
     }
@@ -81,11 +107,20 @@ $concerns = ($res && $res['ok'] && is_array($res['data']))
     ? (is_array($res['data']['concerns'] ?? null) ? $res['data']['concerns'] : [])
     : [];
 
-$statuses = ['Submitted', 'Waiting for Bank Verification', 'Waiting for Student', 'Needs Manual Verification', 'Resolved', 'Rejected'];
+$statuses = [
+    'Submitted',
+    'Under Review',
+    'Waiting for Student',
+    'Waiting for Bank Verification',
+    'Needs Manual Verification',
+    'Resolved',
+    'Rejected',
+];
+$todayIso = date('Y-m-d');
 
 portal_header('Payment Concerns', 'payment/concerns.php', $user, 'Submit payment questions or bank deposit proofs and track Accounting Officer responses.');
 ?>
-<link rel="stylesheet" href="assets/css/payment/payment.css?v=1">
+<link rel="stylesheet" href="assets/css/payment/payment.css?v=2">
 
 <?= pms_quick_guide('concerns') ?>
 
@@ -118,15 +153,18 @@ portal_header('Payment Concerns', 'payment/concerns.php', $user, 'Submit payment
                 </a>
             <?php endforeach; ?>
         </div>
-        <?php if (empty($res['cached'])): ?>
-            <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#pmsNewConcernModal">
-                <i class="fa-solid fa-plus me-1"></i>Submit Payment Concern
-            </button>
-        <?php endif; ?>
+        <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-soft btn-sm" href="payment/index.php"><i class="fa-solid fa-file-invoice-dollar me-1"></i>Back to SOA</a>
+            <?php if (empty($res['cached'])): ?>
+                <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#pmsNewConcernModal">
+                    <i class="fa-solid fa-plus me-1"></i>Submit Payment Concern
+                </button>
+            <?php endif; ?>
+        </div>
     </div>
 
     <div class="mb-3" style="max-width:340px;">
-        <input type="search" class="form-control form-control-sm" placeholder="Search ticket #, reference, or status..." data-pms-filter-input=".pms-concern-row">
+        <input type="search" class="form-control form-control-sm" placeholder="Search ticket #, category, reference, or status..." data-pms-filter-input=".pms-concern-row">
     </div>
 
     <section class="portal-card">
@@ -146,8 +184,9 @@ portal_header('Payment Concerns', 'payment/concerns.php', $user, 'Submit payment
                     <thead>
                         <tr>
                             <th>Ticket</th>
-                            <th>Concern Type</th>
+                            <th>Category</th>
                             <th>Reference No.</th>
+                            <th class="text-end">Claimed Amount</th>
                             <th>Status</th>
                             <th>Last Updated</th>
                             <th class="text-end">Action</th>
@@ -158,21 +197,30 @@ portal_header('Payment Concerns', 'payment/concerns.php', $user, 'Submit payment
                             $cid = (int) ($c['concern_id'] ?? $c['id'] ?? 0);
                             $st = (string) ($c['workflow_status'] ?? $c['status'] ?? 'Submitted');
                             $canReply = !empty($c['can_reply']);
-                            $ref = (string) ($c['aub_reference'] ?? $c['reference_number'] ?? '—');
-                            $cType = (string) ($c['concern_type'] ?? 'Payment Concern');
-                            $searchKey = strtolower('#' . $cid . ' ' . $cType . ' ' . $ref . ' ' . $st);
+                            $hm = trim((string) ($c['hellomoney_reference'] ?? ''));
+                            $aub = trim((string) ($c['aub_reference'] ?? ''));
+                            $refDisplay = $hm !== '' ? $hm : ($aub !== '' ? $aub : '—');
+                            $cCat = (string) ($c['concern_category'] ?? $c['concern_type'] ?? 'Payment Concern');
+                            $cAmt = (string) ($c['claimed_amount'] ?? '0.00');
+                            $searchKey = strtolower('#' . $cid . ' ' . $cCat . ' ' . $hm . ' ' . $aub . ' ' . $st);
                         ?>
                             <tr class="pms-concern-row" data-search="<?= e($searchKey) ?>">
                                 <td class="fw-bold">#<?= e((string) $cid) ?></td>
                                 <td>
-                                    <?= e($cType) ?>
+                                    <?= e($cCat) ?>
                                     <?php if ($canReply): ?>
                                         <span class="pms-pill pms-pill--warning ms-1"><i class="fa-solid fa-reply"></i> Reply Needed</span>
                                     <?php endif; ?>
                                 </td>
-                                <td><?= e($ref) ?></td>
+                                <td>
+                                    <div><?= e($refDisplay) ?></div>
+                                    <?php if ($hm !== '' && $aub !== ''): ?>
+                                        <div class="small text-muted">AUB: <?= e($aub) ?></div>
+                                    <?php endif; ?>
+                                </td>
+                                <td class="text-end fw-semibold"><?= e(pms_peso($cAmt)) ?></td>
                                 <td><?= pms_status_badge($st) ?></td>
-                                <td class="small text-muted"><?= e(portal_date((string) ($c['updated_at'] ?? $c['created_at'] ?? ''), 'M j, Y g:i A')) ?></td>
+                                <td class="small text-muted"><?= e(portal_date((string) ($c['updated_at'] ?? $c['submitted_at'] ?? $c['created_at'] ?? ''), 'M j, Y g:i A')) ?></td>
                                 <td class="text-end">
                                     <a class="btn <?= $canReply ? 'btn-primary' : 'btn-soft' ?> btn-sm" href="payment/concern-detail.php?id=<?= e((string) $cid) ?>">
                                         <?= $canReply ? 'Reply Now' : 'View Details' ?>
@@ -199,28 +247,36 @@ portal_header('Payment Concerns', 'payment/concerns.php', $user, 'Submit payment
                     </div>
                     <div class="modal-body">
                         <div class="mb-3">
-                            <label class="form-label fw-semibold" for="pmsConcernType">Concern Category <span class="text-danger">*</span></label>
-                            <select class="form-select" id="pmsConcernType" name="concern_type" required>
-                                <option value="Bank Transfer Verification">Bank Transfer / HelloMoney / AUB Verification</option>
-                                <option value="Missing Online Payment">Missing Online Payment (QR Ph / GCash / Maya)</option>
-                                <option value="Wrong Amount / Balance Inquiry">Wrong Amount or Balance Inquiry</option>
-                                <option value="Duplicate Charge">Duplicate Charge</option>
-                                <option value="Other Payment Concern">Other Payment Concern</option>
+                            <label class="form-label fw-semibold" for="pmsConcernCategory">Concern Category <span class="text-danger">*</span></label>
+                            <select class="form-select" id="pmsConcernCategory" name="concern_category" required>
+                                <?php foreach ($allowedCategories as $catOption): ?>
+                                    <option value="<?= e($catOption) ?>"><?= e($catOption) ?></option>
+                                <?php endforeach; ?>
                             </select>
                         </div>
                         <div class="row g-2 mb-3">
                             <div class="col-md-6">
-                                <label class="form-label fw-semibold" for="pmsConcernRef">Reference / OR No. <span class="text-muted fw-normal">(Optional)</span></label>
-                                <input type="text" class="form-control" id="pmsConcernRef" name="reference_number" maxlength="80" placeholder="e.g., AUB-2026-12345">
+                                <label class="form-label fw-semibold" for="pmsHelloMoneyRef">HelloMoney / Payment Ref. <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="pmsHelloMoneyRef" name="hellomoney_reference" maxlength="120" required placeholder="e.g., HM-2026-88412">
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label fw-semibold" for="pmsConcernAmt">Amount Paid (PHP) <span class="text-muted fw-normal">(Optional)</span></label>
-                                <input type="text" inputmode="decimal" class="form-control" id="pmsConcernAmt" name="amount" pattern="^\d+(\.\d{1,2})?$" placeholder="e.g., 1500.00">
+                                <label class="form-label fw-semibold" for="pmsAubRef">AUB Bank Ref. <span class="text-muted fw-normal">(Optional)</span></label>
+                                <input type="text" class="form-control" id="pmsAubRef" name="aub_reference" maxlength="120" placeholder="e.g., AUB-99214">
+                            </div>
+                        </div>
+                        <div class="row g-2 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold" for="pmsPaymentDate">Payment Date <span class="text-danger">*</span></label>
+                                <input type="date" class="form-control" id="pmsPaymentDate" name="payment_date" max="<?= e($todayIso) ?>" value="<?= e($todayIso) ?>" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold" for="pmsClaimedAmount">Claimed Amount (PHP) <span class="text-danger">*</span></label>
+                                <input type="text" inputmode="decimal" class="form-control" id="pmsClaimedAmount" name="claimed_amount" pattern="^\d+(\.\d{1,2})?$" required placeholder="e.g., 1500.00">
                             </div>
                         </div>
                         <div class="mb-3">
                             <label class="form-label fw-semibold" for="pmsConcernDesc">Details <span class="text-danger">*</span></label>
-                            <textarea class="form-control" id="pmsConcernDesc" name="description" rows="4" minlength="10" maxlength="2000" required placeholder="Explain what happened, the payment date, and which fee you paid."></textarea>
+                            <textarea class="form-control" id="pmsConcernDesc" name="description" rows="4" minlength="10" maxlength="2000" required placeholder="Explain what happened, the payment channel used, and which fee you paid."></textarea>
                         </div>
                         <div class="mb-2">
                             <label class="form-label fw-semibold" for="pmsConcernFile">Receipt Photo <span class="text-muted fw-normal">(Optional · JPG, PNG, WebP · max 5 MB)</span></label>
@@ -238,5 +294,5 @@ portal_header('Payment Concerns', 'payment/concerns.php', $user, 'Submit payment
     </div>
 <?php endif; ?>
 
-<script src="assets/js/payment/checkout.js?v=1" defer></script>
+<script src="assets/js/payment/checkout.js?v=2" defer></script>
 <?php portal_footer();

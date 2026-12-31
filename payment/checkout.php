@@ -1,6 +1,6 @@
 <?php
 /**
- * Payments — Online Checkout Initiation, QR Ph Display, Live Status Polling & Cancel
+ * Payments — Online Checkout Initiation, QR Ph Display (Backup UX), Live Status Polling & Cancel
  * Consumes:
  *   POST /api/v1/me/payments/checkout
  *   GET  /api/v1/me/payments/checkout/{ref}/status
@@ -52,8 +52,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         $channel = strtolower(trim((string) ($_POST['channel'] ?? 'qrph')));
         $allocRaw = trim((string) ($_POST['allocation_mode_target'] ?? 'ENROLLMENT_PRIORITY|0'));
         $parts = explode('|', $allocRaw, 2);
-        $allocMode = ($parts[0] ?? 'ENROLLMENT_PRIORITY') === 'SPECIFIC_ITEM' ? 'SPECIFIC_ITEM' : 'ENROLLMENT_PRIORITY';
-        $targetItemId = (int) ($parts[1] ?? 0);
+        $allocContext = ($parts[0] ?? 'ENROLLMENT_PRIORITY') === 'SPECIFIC_ITEM' ? 'SPECIFIC_ITEM' : 'ENROLLMENT_PRIORITY';
+        $billingItemId = (int) ($parts[1] ?? 0);
         $idemKey = trim((string) ($_POST['idempotency_key'] ?? '')) ?: pms_uuid_v4();
 
         if ($billingId <= 0 || !preg_match('/^\d+(\.\d{1,2})?$/', $amount) || pms_decimal_to_centavos($amount) <= 0) {
@@ -62,16 +62,17 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         }
 
         $baseUrl = rtrim(portal_base_url(), '/');
+        // Exact PMS StudentPortalRestController::createCheckout() payload keys
         $payload = [
             'billing_id' => $billingId,
             'amount' => $amount,
             'channel' => $channel,
-            'allocation_mode' => $allocMode,
+            'allocation_context' => $allocContext,
             'success_url' => $baseUrl . '/payment/checkout.php?returned=1',
             'cancel_url' => $baseUrl . '/payment/index.php',
         ];
-        if ($allocMode === 'SPECIFIC_ITEM' && $targetItemId > 0) {
-            $payload['target_billing_item_id'] = $targetItemId;
+        if ($allocContext === 'SPECIFIC_ITEM' && $billingItemId > 0) {
+            $payload['billing_item_id'] = $billingItemId;
         }
 
         $res = pms_api('POST', 'me/payments/checkout', $user, $payload, $idemKey, null, 20);
@@ -84,7 +85,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             portal_redirect('payment/index.php');
         }
 
-        $d = $res['data'];
+        $d = is_array($res['data']['checkout'] ?? null) ? $res['data']['checkout'] : $res['data'];
         $ref = (string) ($d['reference_number'] ?? '');
         $checkoutUrl = trim((string) ($d['checkout_url'] ?? ''));
         $qrImage = trim((string) ($d['qr_image'] ?? ''));
@@ -100,7 +101,6 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             ];
         }
 
-        // Hosted Checkout Session (GCash, Maya, Card)
         if ($checkoutUrl !== '' && str_starts_with($checkoutUrl, 'https://')) {
             header('Location: ' . $checkoutUrl, true, 303);
             exit;
@@ -110,17 +110,17 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             portal_redirect('payment/checkout.php?ref=' . rawurlencode($ref));
         }
 
-        portal_flash('Checkout initiated. Check your Payment History for updates.', 'info');
+        portal_flash('Checkout initiated. Review your Statement of Account or Payment History for updates.', 'info');
         portal_redirect('payment/index.php');
     }
 
     portal_redirect('payment/index.php');
 }
 
-// GET view: show live checkout status & QR code if available
+// GET view: show live checkout status & QR Ph frame
 $ref = trim((string) ($_GET['ref'] ?? ''));
 if ($ref === '') {
-    portal_flash('Returned from payment gateway. Review your updated balance below.', 'info');
+    portal_flash('Returned from payment gateway. Review your updated Statement of Account below.', 'info');
     portal_redirect('payment/index.php');
 }
 
@@ -138,12 +138,12 @@ $qrImage = is_array($qrCache) ? (string) ($qrCache['qr_image'] ?? '') : '';
 $isPending = strtolower($paymentStatus) === 'pending';
 $isVerified = in_array(strtolower($paymentStatus), ['verified', 'paid'], true);
 
-portal_header('Online Payment Checkout', 'payment/index.php', $user, 'Complete your online payment and wait for automatic verification.');
+portal_header('QR Ph Online Checkout', 'payment/index.php', $user, 'Scan or download your QR Ph code to pay using GCash, Maya, or any QR Ph bank app.');
 ?>
-<link rel="stylesheet" href="assets/css/payment/payment.css?v=1">
+<link rel="stylesheet" href="assets/css/payment/payment.css?v=2">
 
 <div class="mb-3">
-    <a class="btn btn-soft btn-sm" href="payment/index.php"><i class="fa-solid fa-arrow-left me-1"></i>Back to Balance &amp; Pay</a>
+    <a class="btn btn-soft btn-sm" href="payment/index.php"><i class="fa-solid fa-arrow-left me-1"></i>Back to Statement of Account (SOA)</a>
 </div>
 
 <?php if ($stData === null): ?>
@@ -165,24 +165,42 @@ portal_header('Online Payment Checkout', 'payment/index.php', $user, 'Complete y
             </span>
         </div>
 
-        <!-- Pending QR View -->
+        <!-- Pending QR Ph View (Upgraded from Backup Student Portal) -->
         <div id="pmsCheckoutPendingPanel" <?= $isPending ? '' : 'hidden' ?>>
-            <h2 class="h5 fw-bold mb-1">Scan QR Ph to Pay</h2>
-            <p class="small text-muted mb-3">Use GCash, Maya, or any QR Ph-enabled Philippine bank app.</p>
+            <h2 class="h5 fw-bold text-primary mb-2"><i class="fa-solid fa-qrcode me-1"></i>Scan QR to Pay</h2>
+
+            <div class="pms-qr-apps" aria-label="Supported QR Ph payment apps">
+                <span class="pms-qr-app-chip pms-qr-app-chip--gcash">GCash</span>
+                <span class="pms-qr-app-chip pms-qr-app-chip--maya">Maya</span>
+                <span class="pms-qr-app-chip pms-qr-app-chip--bpi">BPI</span>
+                <span class="pms-qr-app-chip pms-qr-app-chip--bdo">BDO</span>
+                <span class="pms-qr-app-chip pms-qr-app-chip--gotyme">GoTyme</span>
+                <span class="pms-qr-app-chip pms-qr-app-chip--maribank">MariBank</span>
+            </div>
+            <button class="btn btn-link btn-sm text-muted text-decoration-none p-0 mb-2" type="button" data-bs-toggle="collapse" data-bs-target="#pmsQrAppsMore" aria-expanded="false">
+                See supported banks and e-wallets <i class="fa-solid fa-chevron-down ms-1"></i>
+            </button>
+            <div class="collapse small text-muted mb-2" id="pmsQrAppsMore">
+                Works with GCash, Maya, BPI, BDO, GoTyme, MariBank, UnionBank, Landbank, and any QR Ph-participating bank app.
+            </div>
 
             <?php if ($qrImage !== ''): ?>
-                <div class="mb-3">
-                    <img class="pms-qr-img" src="<?= e($qrImage) ?>" alt="PayMongo QR Ph Code">
+                <div>
+                    <div class="pms-qr-frame">
+                        <div class="pms-qr-countdown-pill" id="pmsCheckoutCountdown">10:00</div>
+                        <img class="pms-qr-img" src="<?= e($qrImage) ?>" alt="PayMongo QR Ph Code">
+                    </div>
                 </div>
-                <div class="mb-3">
-                    <a class="btn btn-soft btn-sm" href="<?= e($qrImage) ?>" download="BCP-QRPh-<?= e($ref) ?>.png">
-                        <i class="fa-solid fa-download me-1"></i>Download QR Image
-                    </a>
-                </div>
+                <a id="pmsQrDownloadBtn" class="btn btn-primary w-100 fw-bold mb-3" href="<?= e($qrImage) ?>" download="BCP-QRPh-<?= e($ref) ?>.png">
+                    <i class="fa-solid fa-download me-1"></i>Download QR Code
+                </a>
+                <p class="small text-muted mb-3">
+                    <strong>Same phone?</strong> Tap <em>Download QR Code</em>, open GCash/Maya/Bank App → <em>Scan QR</em> → <em>Upload from Gallery</em>.
+                </p>
             <?php else: ?>
                 <div class="pms-banner pms-banner--info text-start">
                     <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
-                    <div>This payment is currently pending confirmation. If you no longer have the QR image open, cancel this attempt below and start a fresh checkout.</div>
+                    <div>This payment is currently pending confirmation. If you no longer have the QR image open, cancel this attempt below and start a fresh checkout from your SOA.</div>
                 </div>
             <?php endif; ?>
 
@@ -191,25 +209,24 @@ portal_header('Online Payment Checkout', 'payment/index.php', $user, 'Complete y
                 <?php if (pms_decimal_to_centavos($feeStr) > 0): ?>
                     <div class="d-flex justify-content-between"><span>Online Convenience Fee</span><span><?= e(pms_peso($feeStr)) ?></span></div>
                 <?php endif; ?>
-                <div class="d-flex justify-content-between border-top pt-2 mt-2 fw-bold">
+                <div class="d-flex justify-content-between border-top pt-2 mt-2 fw-bold fs-6">
                     <span>Total to Pay</span>
                     <span class="text-primary"><?= e(pms_peso($totalStr)) ?></span>
                 </div>
-                <?php if ($expiresAt !== ''): ?>
-                    <div class="d-flex justify-content-between mt-2 text-muted">
-                        <span>Expires in</span>
-                        <strong id="pmsCheckoutCountdown">Checking…</strong>
-                    </div>
-                <?php endif; ?>
             </div>
 
-            <p class="small text-muted mb-3"><i class="fa-solid fa-spinner fa-spin me-1"></i>Checking payment status automatically every 4 seconds…</p>
+            <div id="pmsQrLiveStatus" class="pms-qr-status pms-qr-status--waiting mb-3" role="status" aria-live="polite">
+                <i class="fa-solid fa-spinner fa-spin" id="pmsQrLiveIcon" aria-hidden="true"></i>
+                <span id="pmsQrLiveText">Waiting for payment confirmation…</span>
+            </div>
+
+            <div class="small text-muted mb-3"><i class="fa-regular fa-clock me-1"></i>This QR has a 10-minute payment window.</div>
 
             <form method="post" action="payment/checkout.php" class="m-0">
                 <?= portal_csrf_field() ?>
                 <input type="hidden" name="action" value="cancel">
                 <input type="hidden" name="reference_number" value="<?= e($ref) ?>">
-                <button type="submit" class="btn btn-outline-danger btn-sm" onclick="return confirm('Cancel this pending payment?');">
+                <button type="submit" class="btn btn-outline-danger btn-sm" onclick="return confirm('Cancel this pending payment attempt?');">
                     <i class="fa-solid fa-xmark me-1"></i>Cancel Payment Attempt
                 </button>
             </form>
@@ -217,17 +234,17 @@ portal_header('Online Payment Checkout', 'payment/index.php', $user, 'Complete y
 
         <!-- Verified Celebration View -->
         <div id="pmsCheckoutVerifiedPanel" <?= $isVerified ? '' : 'hidden' ?>>
-            <div class="text-success mb-2" style="font-size:2.6rem;"><i class="fa-solid fa-circle-check"></i></div>
-            <h2 class="h5 fw-bold mb-1">Payment Verified!</h2>
-            <p class="small text-muted mb-3">Your payment of <strong><?= e(pms_peso($amountStr)) ?></strong> has been posted to your Student Account.</p>
+            <div class="pms-success-mark"><i class="fa-solid fa-check"></i></div>
+            <h2 class="h5 fw-bold mb-1">Payment Succeeded!</h2>
+            <p class="small text-muted mb-3">Your payment of <strong><?= e(pms_peso($amountStr)) ?></strong> has been verified and posted to your Statement of Account.</p>
             <div class="d-flex flex-wrap justify-content-center gap-2">
                 <a id="pmsCheckoutReceiptLink"
-                   class="btn btn-primary btn-sm"
+                   class="btn btn-primary btn-sm fw-bold"
                    href="payment/receipt.php?type=payment&amp;id=<?= e((string) $paymentId) ?>"
                    <?= $paymentId > 0 ? '' : 'hidden' ?>>
                     <i class="fa-solid fa-receipt me-1"></i>View / Print Official Invoice
                 </a>
-                <a class="btn btn-soft btn-sm" href="payment/index.php">Back to Balance &amp; Pay</a>
+                <a class="btn btn-soft btn-sm" href="payment/index.php">Back to Statement of Account (SOA)</a>
             </div>
         </div>
 
@@ -235,11 +252,11 @@ portal_header('Online Payment Checkout', 'payment/index.php', $user, 'Complete y
         <div id="pmsCheckoutClosedPanel" <?= (!$isPending && !$isVerified) ? '' : 'hidden' ?>>
             <div class="text-danger mb-2" style="font-size:2.4rem;"><i class="fa-solid fa-circle-xmark"></i></div>
             <h2 class="h5 fw-bold mb-1">Payment <?= e($paymentStatus) ?></h2>
-            <p id="pmsCheckoutClosedText" class="small text-muted mb-3">This payment attempt is no longer active. You can start a new checkout anytime.</p>
-            <a class="btn btn-primary btn-sm" href="payment/index.php"><i class="fa-solid fa-rotate-right me-1"></i>Return to Balance &amp; Pay</a>
+            <p id="pmsCheckoutClosedText" class="small text-muted mb-3">This payment attempt is no longer active. You can start a new checkout anytime from your SOA.</p>
+            <a class="btn btn-primary btn-sm" href="payment/index.php"><i class="fa-solid fa-rotate-right me-1"></i>Return to Statement of Account (SOA)</a>
         </div>
     </div>
 <?php endif; ?>
 
-<script src="assets/js/payment/checkout.js?v=1" defer></script>
+<script src="assets/js/payment/checkout.js?v=2" defer></script>
 <?php portal_footer();
