@@ -91,6 +91,16 @@ pmsSmokeCheck(
     && ($grouped['payable_options'][1]['amount_centavos'] ?? 0) === 61400,
     'pms_group_soa_items() separates ENROLLMENT_PRIORITY miscellaneous vs SPECIFIC_ITEM supplementary options'
 );
+$partial = pms_group_soa_items([
+    ['billing_item_id' => 1, 'fee_name' => 'Tuition Fee', 'effective_amount' => '5000.00', 'net_allocated' => '5000.00', 'outstanding' => '0.00'],
+    ['billing_item_id' => 2, 'fee_name' => 'Library Fee', 'effective_amount' => '500.00', 'net_allocated' => '500.00'],
+    ['billing_item_id' => 3, 'fee_name' => 'Medical Fee', 'effective_amount' => '300.00', 'outstanding' => '300.00'],
+    ['billing_item_id' => 4, 'fee_name' => 'RFID Card', 'effective_amount' => '150.00', 'outstanding' => 'n/a'],
+]);
+pmsSmokeCheck($partial['tuition']['balance_centavos'] === 0 && $partial['tuition']['status'] === 'Paid', 'pms_group_soa_items() keeps a settled group Paid');
+pmsSmokeCheck($partial['miscellaneous']['balance_centavos'] === null && $partial['miscellaneous']['status'] === 'Unavailable', 'pms_group_soa_items() marks a group Unavailable when an item has no balance');
+pmsSmokeCheck($partial['supplementary']['balance_centavos'] === null && $partial['supplementary']['status'] === 'Unavailable', 'pms_group_soa_items() marks a group Unavailable when a balance is unreadable');
+pmsSmokeCheck(array_column($partial['payable_options'], 'amount_centavos') === [30000], 'pms_group_soa_items() offers online payment only for known balances');
 
 $phpCheckFiles = [
     'src/modules/payment/client.php',

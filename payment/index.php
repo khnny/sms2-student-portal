@@ -204,6 +204,9 @@ portal_header(
         $miscB = $grouped['miscellaneous'];
         $suppB = $grouped['supplementary'];
         $payableOptions = $grouped['payable_options'];
+        // null = PMS sent no readable balance for an item of the group
+        $groupBalance = static fn (?int $c): string => pms_peso($c === null ? null : pms_centavos_to_decimal($c));
+        $groupBalanceClass = static fn (?int $c): string => $c === null ? 'text-muted' : ($c > 0 ? 'text-danger' : 'text-success');
 
         $termBalanceStr = isset($soaTerm['outstanding_balance']) ? (string) $soaTerm['outstanding_balance'] : null;
         $termBalanceC = pms_decimal_to_centavos($termBalanceStr);
@@ -229,17 +232,17 @@ portal_header(
                 <div class="pms-soa-formula" aria-label="Balance breakdown by fee group">
                     <div class="pms-soa-formula-part">
                         <small>Tuition Fee</small>
-                        <strong><?= e(pms_peso(pms_centavos_to_decimal($tuitionB['balance_centavos']))) ?></strong>
+                        <strong><?= e($groupBalance($tuitionB['balance_centavos'])) ?></strong>
                     </div>
                     <span class="pms-soa-formula-plus" aria-hidden="true">+</span>
                     <div class="pms-soa-formula-part">
                         <small>Misc. Fee</small>
-                        <strong><?= e(pms_peso(pms_centavos_to_decimal($miscB['balance_centavos']))) ?></strong>
+                        <strong><?= e($groupBalance($miscB['balance_centavos'])) ?></strong>
                     </div>
                     <span class="pms-soa-formula-plus" aria-hidden="true">+</span>
                     <div class="pms-soa-formula-part">
                         <small>Supp. Fee</small>
-                        <strong><?= e(pms_peso(pms_centavos_to_decimal($suppB['balance_centavos']))) ?></strong>
+                        <strong><?= e($groupBalance($suppB['balance_centavos'])) ?></strong>
                     </div>
                 </div>
 
@@ -307,8 +310,8 @@ portal_header(
                     </div>
                     <div class="pms-soa-meta-col">
                         <small>Balance:</small>
-                        <strong class="<?= $tuitionB['balance_centavos'] > 0 ? 'text-danger' : 'text-success' ?>">
-                            <?= e(pms_peso(pms_centavos_to_decimal($tuitionB['balance_centavos']))) ?>
+                        <strong class="<?= $groupBalanceClass($tuitionB['balance_centavos']) ?>">
+                            <?= e($groupBalance($tuitionB['balance_centavos'])) ?>
                         </strong>
                     </div>
                 </div>
@@ -365,8 +368,8 @@ portal_header(
                     </div>
                     <div class="pms-soa-meta-col">
                         <small>Balance:</small>
-                        <strong class="<?= $miscB['balance_centavos'] > 0 ? 'text-danger' : 'text-success' ?>">
-                            <?= e(pms_peso(pms_centavos_to_decimal($miscB['balance_centavos']))) ?>
+                        <strong class="<?= $groupBalanceClass($miscB['balance_centavos']) ?>">
+                            <?= e($groupBalance($miscB['balance_centavos'])) ?>
                         </strong>
                     </div>
                 </div>
@@ -400,8 +403,8 @@ portal_header(
                     </div>
                     <div class="pms-soa-meta-col">
                         <small>Balance:</small>
-                        <strong class="<?= $suppB['balance_centavos'] > 0 ? 'text-danger' : 'text-success' ?>">
-                            <?= e(pms_peso(pms_centavos_to_decimal($suppB['balance_centavos']))) ?>
+                        <strong class="<?= $groupBalanceClass($suppB['balance_centavos']) ?>">
+                            <?= e($groupBalance($suppB['balance_centavos'])) ?>
                         </strong>
                     </div>
                 </div>
