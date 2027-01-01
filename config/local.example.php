@@ -8,6 +8,12 @@ define('PORTAL_CLIENT_ID', 'student-portal');
 define('PORTAL_CLIENT_SECRET', 'paste CLIENT SECRET from register-api-client.php');
 define('PORTAL_WEBHOOK_SECRET', 'paste WEBHOOK SECRET from register-api-client.php');
 
+// Payment Management System (PMS) API v1 (optional until Payments is connected)
+// define('PORTAL_PMS_API_URL', 'https://payment.bestlinksms2portal.com/api/v1');
+// define('PORTAL_PMS_CLIENT_ID', 'student-portal-2026a');
+// define('PORTAL_PMS_CLIENT_SECRET', 'paste PMS client secret');
+// define('PORTAL_PMS_WEBHOOK_SECRET', 'paste PMS webhook secret');
+
 define('PORTAL_DB_HOST', 'localhost');
 define('PORTAL_DB_NAME', 'sms2_portal');
 define('PORTAL_DB_USER', 'root');

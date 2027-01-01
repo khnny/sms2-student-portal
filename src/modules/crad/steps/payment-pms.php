@@ -38,7 +38,14 @@ $money = static fn(array $f, string $key): string => is_numeric($f[$key]) ? ($f[
     </div>
 <?php endforeach; ?>
 <div class="d-flex flex-wrap gap-2 mb-3">
-    <?php if ($pms['pay_url'] !== ''): ?><a class="btn btn-primary" href="<?= e($pms['pay_url']) ?>" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-up-right-from-square me-1"></i>Pay in PMS</a><?php endif; ?>
+    <?php
+    require_once __DIR__ . '/../../payment/client.php';
+    $payInPortal = portal_module('payment') !== null && pms_is_configured();
+    if ($payInPortal): ?>
+        <a class="btn btn-primary" href="payment/index.php"><i class="fa-solid fa-wallet me-1"></i>Pay in PMS</a>
+    <?php elseif ($pms['pay_url'] !== ''): ?>
+        <a class="btn btn-primary" href="<?= e($pms['pay_url']) ?>" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-up-right-from-square me-1"></i>Pay in PMS</a>
+    <?php endif; ?>
     <a class="btn btn-soft" href="<?= e($self) ?>"><i class="fa-solid fa-rotate me-1"></i>Refresh status</a>
 </div>
 <?= portal_note('Pay at the Cashier, in the PMS student portal, or by HelloMoney / AUB. The step opens once PMS shows every member of your group as fully paid.') ?>
