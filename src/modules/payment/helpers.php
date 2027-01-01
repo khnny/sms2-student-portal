@@ -7,23 +7,86 @@ declare(strict_types=1);
 
 /**
  * Converts a decimal string (e.g. "1234.50", "-50.25") into exact signed integer centavos.
+ * Returns null for missing, empty, or unparseable input so callers never treat invalid
+ * amounts as zero ("Fully Paid").
  */
-function pms_decimal_to_centavos(?string $value): int
+function pms_decimal_to_centavos(?string $value): ?int
 {
-    $clean = trim((string) ($value ?? '0'));
+    if ($value === null) {
+        return null;
+    }
+    $clean = trim($value);
     if ($clean === '') {
-        return 0;
+        return null;
     }
     $clean = str_replace([',', '₱', 'PHP', ' '], '', $clean);
+    if ($clean === '') {
+        return null;
+    }
     $neg = str_starts_with($clean, '-');
     $clean = ltrim($clean, '+-');
     if (!preg_match('/^(\d+)(?:\.(\d+))?$/', $clean, $m)) {
-        return 0;
+        return null;
     }
     $whole = (int) $m[1];
     $frac = substr(str_pad($m[2] ?? '00', 2, '0'), 0, 2);
     $centavos = ($whole * 100) + (int) $frac;
     return $neg ? -$centavos : $centavos;
+}
+
+/**
+ * Verifies an incoming webhook HMAC-SHA256 signature (`sha256=HMAC(timestamp.body, secret)`).
+ * - Non-`payment.*` events strictly require `PORTAL_WEBHOOK_SECRET`.
+ * - `payment.*` events accept either configured secret (`PORTAL_WEBHOOK_SECRET` for SMS 2 / CRAD
+ *   events such as `payment.required`, or `PORTAL_PMS_WEBHOOK_SECRET` for PMS events such as
+ *   `payment.billing_posted`, `payment.verified`, `payment.concern_updated`, `payment.credit_updated`).
+ */
+function pms_webhook_signature_valid(
+    string $eventType,
+    int $timestamp,
+    string $body,
+    string $signature,
+    string $portalSecret,
+    string $pmsSecret
+): bool {
+    if ($signature === '' || $timestamp <= 0) {
+        return false;
+    }
+    $candidates = [];
+    if (str_starts_with($eventType, 'payment.')) {
+        if ($eventType === 'payment.required') {
+            if ($portalSecret !== '') {
+                $candidates[] = $portalSecret;
+            }
+            if ($pmsSecret !== '' && $pmsSecret !== $portalSecret) {
+                $candidates[] = $pmsSecret;
+            }
+        } else {
+            if ($pmsSecret !== '') {
+                $candidates[] = $pmsSecret;
+            }
+            if ($portalSecret !== '' && $portalSecret !== $pmsSecret) {
+                $candidates[] = $portalSecret;
+            }
+        }
+    } else {
+        if ($portalSecret !== '') {
+            $candidates[] = $portalSecret;
+        }
+    }
+
+    if ($candidates === []) {
+        return false;
+    }
+
+    $signedPayload = $timestamp . '.' . $body;
+    foreach ($candidates as $secret) {
+        $expected = 'sha256=' . hash_hmac('sha256', $signedPayload, $secret);
+        if (hash_equals($expected, $signature)) {
+            return true;
+        }
+    }
+    return false;
 }
 
 /**
@@ -40,13 +103,14 @@ function pms_centavos_to_decimal(int $centavos): string
 
 /**
  * Formats an exact decimal money string with Philippine Peso symbol and thousand separators.
+ * Returns 'Unavailable' when the value is missing or unparseable.
  */
 function pms_peso(?string $decimal): string
 {
-    if ($decimal === null || trim($decimal) === '') {
-        return '₱0.00';
-    }
     $centavos = pms_decimal_to_centavos($decimal);
+    if ($centavos === null) {
+        return 'Unavailable';
+    }
     $neg = $centavos < 0;
     $abs = abs($centavos);
     $wholeStr = (string) intdiv($abs, 100);
@@ -59,11 +123,15 @@ function pms_peso(?string $decimal): string
 }
 
 /**
- * Converts exact integer centavos into institutional English peso words for BCP Invoice printing.
+ * Converts exact integer centavos into institutional English peso words for acknowledgement printing.
  */
 function pms_amount_in_words(?string $decimal): string
 {
-    $centavos = abs(pms_decimal_to_centavos($decimal));
+    $parsed = pms_decimal_to_centavos($decimal);
+    if ($parsed === null) {
+        return 'Amount Unavailable';
+    }
+    $centavos = abs($parsed);
     $pesos = intdiv($centavos, 100);
     $cents = $centavos % 100;
 
@@ -213,11 +281,11 @@ function pms_quick_guide(string $section): string
             ],
         ],
         'history' => [
-            'title' => 'Understanding your Payment History & Official Receipts',
+            'title' => 'Understanding your Payment History & Acknowledgements',
             'steps' => [
                 'Official Payments lists verified walk-in Cashier payments, online payments, and confirmed bank transfers.',
                 'School Store Purchases lists uniforms, PE shirts, textbooks, and supplies separately from tuition.',
-                'Click View / Print Invoice on any verified payment or store purchase to print your official BCP Invoice (Student\'s Copy).',
+                'Click Print Acknowledgement on any verified payment or store purchase to save or print your digital copy.',
             ],
         ],
         'concerns' => [

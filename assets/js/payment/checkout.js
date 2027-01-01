@@ -2,6 +2,9 @@
     'use strict';
 
     // 1. Live PayMongo Checkout Status Poller & MM:SS Expiry Countdown Pill
+    //    - Non-overlapping (`inFlight` guard)
+    //    - One-shot expiry handling + bounded slow retries after 00:00
+    //    - Rate-limit (HTTP 429) aware pause/backoff
     var poller = document.getElementById('pmsCheckoutPoller');
     if (poller) {
         var statusUrl = poller.getAttribute('data-status-url') || '';
@@ -18,7 +21,16 @@
         var pendingPanel = document.getElementById('pmsCheckoutPendingPanel');
         var closedPanel = document.getElementById('pmsCheckoutClosedPanel');
         var closedText = document.getElementById('pmsCheckoutClosedText');
+
         var stopped = false;
+        var inFlight = false;
+        var expiryHandled = false;
+        var postExpiryPolls = 0;
+        var MAX_POST_EXPIRY_POLLS = 4;
+        var ACTIVE_POLL_MS = 6000;
+        var EXPIRED_POLL_MS = 10000;
+        var pollTimer = null;
+        var countdownTimer = null;
 
         function setLiveBar(state, message) {
             if (!liveBar || !liveIcon || !liveText) return;
@@ -33,6 +45,30 @@
             liveText.textContent = message;
         }
 
+        function stopAll() {
+            stopped = true;
+            if (pollTimer) {
+                window.clearTimeout(pollTimer);
+                pollTimer = null;
+            }
+            if (countdownTimer) {
+                window.clearInterval(countdownTimer);
+                countdownTimer = null;
+            }
+        }
+
+        function scheduleNextPoll(delayMs) {
+            if (stopped) {
+                return;
+            }
+            if (pollTimer) {
+                window.clearTimeout(pollTimer);
+            }
+            pollTimer = window.setTimeout(function () {
+                pollStatus(false);
+            }, delayMs);
+        }
+
         function updateCountdown() {
             if (!countdownEl || !expiresAtIso || stopped) {
                 return;
@@ -45,26 +81,54 @@
             var mins = Math.floor(diffSec / 60);
             var secs = diffSec % 60;
             countdownEl.textContent = (mins < 10 ? '0' : '') + mins + ':' + (secs < 10 ? '0' : '') + secs;
-            if (diffSec <= 0) {
-                setLiveBar('expired', 'QR code expired. Please cancel and generate a new QR code.');
+            if (diffSec <= 0 && !expiryHandled) {
+                expiryHandled = true;
+                if (countdownTimer) {
+                    window.clearInterval(countdownTimer);
+                    countdownTimer = null;
+                }
+                setLiveBar('expired', 'QR code expired. Checking final status…');
                 if (downloadBtn) {
                     downloadBtn.classList.add('disabled');
                     downloadBtn.setAttribute('aria-disabled', 'true');
                 }
-                pollStatus();
+                pollStatus(true);
             }
         }
 
-        function pollStatus() {
-            if (stopped || !statusUrl) {
+        function pollStatus(forceRefresh) {
+            if (stopped || inFlight || !statusUrl) {
                 return;
             }
-            fetch(statusUrl, {
+            if (expiryHandled && postExpiryPolls >= MAX_POST_EXPIRY_POLLS) {
+                setLiveBar('expired', 'QR code expired. Please cancel and generate a new QR code.');
+                stopAll();
+                return;
+            }
+            inFlight = true;
+            if (expiryHandled) {
+                postExpiryPolls += 1;
+            }
+
+            var reqUrl = statusUrl + (forceRefresh ? (statusUrl.indexOf('?') === -1 ? '?force=1' : '&force=1') : '');
+            var nextDelay = expiryHandled ? EXPIRED_POLL_MS : ACTIVE_POLL_MS;
+
+            fetch(reqUrl, {
                 method: 'GET',
                 credentials: 'same-origin',
                 headers: { 'Accept': 'application/json' }
             })
-                .then(function (r) { return r.json(); })
+                .then(function (r) {
+                    if (r.status === 429) {
+                        var retryAfter = parseInt(r.headers.get('Retry-After') || '15', 10);
+                        nextDelay = Math.max(15000, (isNaN(retryAfter) ? 15 : retryAfter) * 1000);
+                        if (!expiryHandled) {
+                            setLiveBar('waiting', 'Payments server is busy — retrying status check shortly…');
+                        }
+                        return null;
+                    }
+                    return r.json();
+                })
                 .then(function (payload) {
                     if (!payload || !payload.ok || !payload.data) {
                         return;
@@ -75,7 +139,7 @@
                         statusBadge.textContent = st;
                     }
                     if (stLower === 'verified' || stLower === 'paid') {
-                        stopped = true;
+                        stopAll();
                         setLiveBar('success', 'Payment verified!');
                         if (pendingPanel) pendingPanel.hidden = true;
                         if (closedPanel) closedPanel.hidden = true;
@@ -86,7 +150,7 @@
                             verifiedReceiptBtn.hidden = false;
                         }
                     } else if (stLower === 'expired' || stLower === 'cancelled' || stLower === 'failed') {
-                        stopped = true;
+                        stopAll();
                         setLiveBar(stLower === 'expired' ? 'expired' : 'failed', 'Payment ' + st + '.');
                         if (pendingPanel) pendingPanel.hidden = true;
                         if (verifiedPanel) verifiedPanel.hidden = true;
@@ -94,18 +158,31 @@
                         if (closedText) {
                             closedText.textContent = 'This online payment attempt is now ' + st + '. You can start a new checkout anytime from your Statement of Account (SOA).';
                         }
+                    } else if (expiryHandled && postExpiryPolls >= MAX_POST_EXPIRY_POLLS) {
+                        setLiveBar('expired', 'QR code expired. Please cancel and generate a new QR code.');
+                        stopAll();
                     }
                 })
                 .catch(function () {
-                    // Silent transient network retry on next interval
+                    // Silent transient network retry on next scheduled tick
+                })
+                .finally(function () {
+                    inFlight = false;
+                    if (!stopped) {
+                        scheduleNextPoll(nextDelay);
+                    }
                 });
         }
 
         if (expiresAtIso) {
             updateCountdown();
-            window.setInterval(updateCountdown, 1000);
+            if (!expiryHandled) {
+                countdownTimer = window.setInterval(updateCountdown, 1000);
+            }
         }
-        window.setInterval(pollStatus, 4000);
+        if (!expiryHandled) {
+            scheduleNextPoll(ACTIVE_POLL_MS);
+        }
     }
 
     // 2. Client-side table/list search helper (History & Concerns)
@@ -155,4 +232,30 @@
         if (amountInput) amountInput.addEventListener('input', refreshPreview);
         refreshPreview();
     });
+
+    // 4. Payment Concerns Modal: toggle optional HelloMoney Reference by category + auto-reopen on validation error
+    var concernCatSelect = document.getElementById('pmsConcernCategory');
+    var hmRefInput = document.getElementById('pmsHelloMoneyRef');
+    var hmRefReqBadge = document.getElementById('pmsHelloMoneyRefReq');
+    var hmRefOptBadge = document.getElementById('pmsHelloMoneyRefOpt');
+    if (concernCatSelect && hmRefInput) {
+        var optionalCategories = [
+            'Missing or Invalid Payment Reference',
+            'Incorrect Payment Allocation',
+            'Other Payment-Related Concerns'
+        ];
+        function syncConcernRefRequirement() {
+            var isOpt = optionalCategories.indexOf(concernCatSelect.value) !== -1;
+            hmRefInput.required = !isOpt;
+            if (hmRefReqBadge) hmRefReqBadge.hidden = isOpt;
+            if (hmRefOptBadge) hmRefOptBadge.hidden = !isOpt;
+        }
+        concernCatSelect.addEventListener('change', syncConcernRefRequirement);
+        syncConcernRefRequirement();
+    }
+
+    var reopenModalEl = document.querySelector('[data-pms-reopen-modal="1"]');
+    if (reopenModalEl && window.bootstrap && typeof window.bootstrap.Modal === 'function') {
+        window.bootstrap.Modal.getOrCreateInstance(reopenModalEl).show();
+    }
 })();

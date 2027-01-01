@@ -42,9 +42,9 @@ if (isset($data['official_payments']) && is_array($data['official_payments'])) {
 }
 $schoolSales = is_array($data['school_sales'] ?? null) ? $data['school_sales'] : [];
 
-portal_header('Payment History', 'payment/history.php', $user, 'View verified tuition payments, school store purchases, and print official BCP Invoices.');
+portal_header('Payment History', 'payment/history.php', $user, 'View verified tuition payments, school store purchases, and print payment acknowledgements.');
 ?>
-<link rel="stylesheet" href="assets/css/payment/payment.css?v=2">
+<link rel="stylesheet" href="assets/css/payment/payment.css?v=3">
 
 <?= pms_quick_guide('history') ?>
 
@@ -101,7 +101,7 @@ portal_header('Payment History', 'payment/history.php', $user, 'View verified tu
                                 <th>Method</th>
                                 <th class="text-end">Amount</th>
                                 <th>Status</th>
-                                <th class="text-end">Invoice</th>
+                                <th class="text-end">Acknowledgement</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -119,12 +119,12 @@ portal_header('Payment History', 'payment/history.php', $user, 'View verified tu
                                     <td class="fw-semibold"><?= e($recNo) ?></td>
                                     <td><?= e($termStr) ?></td>
                                     <td><?= e($chanStr) ?></td>
-                                    <td class="text-end fw-bold"><?= e(pms_peso((string) ($p['amount'] ?? '0.00'))) ?></td>
+                                    <td class="text-end fw-bold"><?= e(pms_peso(isset($p['amount']) ? (string) $p['amount'] : null)) ?></td>
                                     <td><?= pms_status_badge((string) ($p['payment_status'] ?? 'Verified')) ?></td>
                                     <td class="text-end">
                                         <?php if (!empty($p['payment_id'])): ?>
                                             <a class="btn btn-soft btn-sm" href="payment/receipt.php?type=payment&amp;id=<?= e((string) (int) $p['payment_id']) ?>">
-                                                <i class="fa-solid fa-print me-1"></i>Print Invoice
+                                                <i class="fa-solid fa-print me-1"></i>Print Acknowledgement
                                             </a>
                                         <?php endif; ?>
                                     </td>
@@ -149,7 +149,7 @@ portal_header('Payment History', 'payment/history.php', $user, 'View verified tu
                                 <th class="text-end">Gross</th>
                                 <th class="text-end">Net Paid</th>
                                 <th>Status</th>
-                                <th class="text-end">Invoice</th>
+                                <th class="text-end">Acknowledgement</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -171,8 +171,8 @@ portal_header('Payment History', 'payment/history.php', $user, 'View verified tu
                                 $sItems = $itemParts !== []
                                     ? implode(', ', $itemParts)
                                     : (string) ($s['items_summary'] ?? 'School Merchandise');
-                                $gross = (string) ($s['gross_total'] ?? $s['total_amount'] ?? '0.00');
-                                $net = (string) ($s['net_total'] ?? $s['net_amount'] ?? $gross);
+                                $gross = isset($s['gross_total']) ? (string) $s['gross_total'] : (isset($s['total_amount']) ? (string) $s['total_amount'] : null);
+                                $net = isset($s['net_total']) ? (string) $s['net_total'] : (isset($s['net_amount']) ? (string) $s['net_amount'] : $gross);
                                 $sStatus = (string) ($s['status'] ?? 'Completed');
                                 $searchKey = strtolower($sRec . ' ' . $sItems . ' ' . $sStatus);
                             ?>
@@ -186,7 +186,7 @@ portal_header('Payment History', 'payment/history.php', $user, 'View verified tu
                                     <td class="text-end">
                                         <?php if ($sId > 0): ?>
                                             <a class="btn btn-soft btn-sm" href="payment/receipt.php?type=cash_sale&amp;id=<?= e((string) $sId) ?>">
-                                                <i class="fa-solid fa-print me-1"></i>Print Invoice
+                                                <i class="fa-solid fa-print me-1"></i>Print Acknowledgement
                                             </a>
                                         <?php endif; ?>
                                     </td>
@@ -242,5 +242,5 @@ portal_header('Payment History', 'payment/history.php', $user, 'View verified tu
     </section>
 <?php endif; ?>
 
-<script src="assets/js/payment/checkout.js?v=2" defer></script>
+<script src="assets/js/payment/checkout.js?v=3" defer></script>
 <?php portal_footer();

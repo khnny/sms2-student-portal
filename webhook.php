@@ -8,6 +8,7 @@
  */
 declare(strict_types=1);
 require_once __DIR__ . '/src/core/bootstrap.php';
+require_once __DIR__ . '/src/modules/payment/helpers.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
@@ -40,18 +41,10 @@ if ($signature === '') {
 $event = json_decode($body, true);
 $eventType = (is_array($event) && isset($event['type']) && is_string($event['type'])) ? $event['type'] : '';
 
-// PORTAL_PMS_WEBHOOK_SECRET is accepted ONLY for payment.* events; all other events must use PORTAL_WEBHOOK_SECRET.
-if (str_starts_with($eventType, 'payment.')) {
-    $expectedSecret = $pmsWebhookSecret !== '' ? $pmsWebhookSecret : PORTAL_WEBHOOK_SECRET;
-} else {
-    $expectedSecret = PORTAL_WEBHOOK_SECRET;
-}
-if ($expectedSecret === '') {
-    webhook_reply(401, ['error' => 'bad_signature']);
-}
-
-$expected = 'sha256=' . hash_hmac('sha256', $timestamp . '.' . $body, $expectedSecret);
-if (!hash_equals($expected, $signature)) {
+// PORTAL_PMS_WEBHOOK_SECRET is accepted ONLY for payment.* events.
+// Both SMS 2 (e.g., CRAD `payment.required`) and PMS (`payment.billing_posted`, etc.) send `payment.*` events,
+// so `payment.*` accepts either configured secret while all non-`payment.*` events strictly require PORTAL_WEBHOOK_SECRET.
+if (!pms_webhook_signature_valid($eventType, $timestamp, $body, $signature, PORTAL_WEBHOOK_SECRET, $pmsWebhookSecret)) {
     webhook_reply(401, ['error' => 'bad_signature']);
 }
 

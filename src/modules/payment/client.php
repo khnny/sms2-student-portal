@@ -218,8 +218,8 @@ function pms_api(
         ];
     }
 
-    // Offline/5xx fallback ONLY for GET requests with an explicit cache key
-    if ($cleanMethod === 'GET' && $cacheKey !== null && $cacheKey !== '' && ($status === 0 || $status >= 500) && function_exists('portal_cache_get')) {
+    // Offline / 429 rate-limit / 5xx fallback ONLY for GET requests with an explicit cache key
+    if ($cleanMethod === 'GET' && $cacheKey !== null && $cacheKey !== '' && ($status === 0 || $status === 429 || $status >= 500) && function_exists('portal_cache_get')) {
         $cached = portal_cache_get($cacheKey);
         if (is_array($cached) && is_array($cached['data'] ?? null)) {
             return [
@@ -282,8 +282,19 @@ function pms_dashboard_balance_summary(array $user): ?array
 
     $data = $res['data'];
     $acct = is_array($data['account_summary'] ?? null) ? $data['account_summary'] : $data;
-    $rawBal = (string) ($acct['consolidated_outstanding'] ?? $data['consolidated_outstanding'] ?? '0.00');
+    $rawBal = isset($acct['consolidated_outstanding'])
+        ? (string) $acct['consolidated_outstanding']
+        : (isset($data['consolidated_outstanding']) ? (string) $data['consolidated_outstanding'] : null);
     $balCentavos = pms_decimal_to_centavos($rawBal);
+    if ($balCentavos === null) {
+        return [
+            'balance' => 'Unavailable',
+            'has_due' => false,
+            'cached' => (bool) $res['cached'],
+            'cached_at' => $res['cached_at'],
+            'available' => false,
+        ];
+    }
 
     return [
         'balance' => pms_peso($rawBal),
@@ -350,10 +361,10 @@ function pms_group_soa_items(array $items, ?string $defaultBillingDate = null): 
                 : 'supplementary';
         }
 
-        $assessedC = pms_decimal_to_centavos((string) ($item['effective_amount'] ?? $item['original_amount'] ?? '0.00'));
-        $paidC = pms_decimal_to_centavos((string) ($item['net_allocated'] ?? '0.00'))
-            + pms_decimal_to_centavos((string) ($item['credit_applications'] ?? '0.00'));
-        $balC = pms_decimal_to_centavos((string) ($item['outstanding'] ?? '0.00'));
+        $assessedC = pms_decimal_to_centavos(isset($item['effective_amount']) ? (string) $item['effective_amount'] : (isset($item['original_amount']) ? (string) $item['original_amount'] : '0.00')) ?? 0;
+        $paidC = (pms_decimal_to_centavos(isset($item['net_allocated']) ? (string) $item['net_allocated'] : '0.00') ?? 0)
+            + (pms_decimal_to_centavos(isset($item['credit_applications']) ? (string) $item['credit_applications'] : '0.00') ?? 0);
+        $balC = pms_decimal_to_centavos(isset($item['outstanding']) ? (string) $item['outstanding'] : '0.00') ?? 0;
 
         $buckets[$bucketKey]['items'][] = $item;
         $buckets[$bucketKey]['assessed_centavos'] += $assessedC;

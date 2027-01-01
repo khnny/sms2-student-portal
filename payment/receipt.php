@@ -1,7 +1,8 @@
 <?php
 /**
- * Payments — Official Printable BCP `INVOICE (EXEMPT) — STUDENT'S COPY`
+ * Payments — Printable Payment Acknowledgement (Student Digital Copy)
  * Consumes `GET /api/v1/me/payments/receipt/{type}/{id}` (`payment` | `cash_sale`).
+ * Displays only verified PMS fields (no placeholder TIN, fabricated series, or BIR tax lines).
  */
 declare(strict_types=1);
 
@@ -16,8 +17,8 @@ $type = (string) ($_GET['type'] ?? 'payment');
 $id = (int) ($_GET['id'] ?? 0);
 
 if (!in_array($type, ['payment', 'cash_sale'], true) || $id <= 0) {
-    portal_flash('Invalid receipt link.', 'warning');
-    portal_redirect('payment/history.php');
+    portal_flash('Invalid payment acknowledgement link.', 'warning');
+    portal_redirect(portal_url('payment/history.php'));
 }
 
 $res = ($studentRef !== null && pms_is_configured())
@@ -26,9 +27,9 @@ $res = ($studentRef !== null && pms_is_configured())
 
 $r = ($res && $res['ok'] && is_array($res['data'])) ? $res['data'] : null;
 
-portal_header('Official Invoice (Student\'s Copy)', 'payment/history.php', $user, 'Printable Bestlink College of the Philippines Invoice (Exempt).');
+portal_header('Payment Acknowledgement', 'payment/history.php', $user, 'Printable digital payment acknowledgement for your verified payment or school store purchase.');
 ?>
-<link rel="stylesheet" href="assets/css/payment/payment.css?v=2">
+<link rel="stylesheet" href="assets/css/payment/payment.css?v=3">
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pms-no-print">
     <a class="btn btn-soft btn-sm" href="payment/history.php<?= $type === 'cash_sale' ? '?tab=store' : '' ?>">
@@ -36,7 +37,7 @@ portal_header('Official Invoice (Student\'s Copy)', 'payment/history.php', $user
     </a>
     <?php if ($r !== null): ?>
         <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">
-            <i class="fa-solid fa-print me-1"></i>Print Student Copy
+            <i class="fa-solid fa-print me-1"></i>Print Acknowledgement
         </button>
     <?php endif; ?>
 </div>
@@ -44,142 +45,151 @@ portal_header('Official Invoice (Student\'s Copy)', 'payment/history.php', $user
 <?php if ($r === null): ?>
     <div class="pms-banner pms-banner--danger" role="alert">
         <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
-        <div><strong>Receipt unavailable.</strong> <?= e((string) ($res['error'] ?? 'Official receipt could not be found.')) ?></div>
+        <div><strong>Payment acknowledgement unavailable.</strong> <?= e((string) ($res['error'] ?? 'Payment record could not be found.')) ?></div>
     </div>
 <?php else:
-    $invNo = (string) ($r['receipt_number'] ?: $r['reference_number'] ?: ('INV-' . $id));
+    $receiptNo = trim((string) ($r['receipt_number'] ?? ''));
+    $referenceNo = trim((string) ($r['reference_number'] ?? ''));
+    $docNo = $receiptNo !== '' ? $receiptNo : ($referenceNo !== '' ? $referenceNo : ('REF-' . $id));
     $issuedRaw = (string) ($r['verified_at'] ?? $r['sold_at'] ?? $r['payment_date'] ?? $r['created_at'] ?? '');
-    $issuedSlash = $issuedRaw !== '' ? date('m/d/Y', strtotime($issuedRaw) ?: time()) : date('m/d/Y');
-    $issuedDash = $issuedRaw !== '' ? date('m-d-Y', strtotime($issuedRaw) ?: time()) : date('m-d-Y');
-    $seriesNo = ($type === 'cash_sale' ? 'SS-SER-' : 'OR-SER-') . ($issuedRaw !== '' ? date('Y', strtotime($issuedRaw) ?: time()) : date('Y'));
+    $issuedDisplay = $issuedRaw !== '' ? portal_date($issuedRaw, 'M j, Y g:i A') : '—';
     $studentName = (string) ($r['full_name'] ?? $r['student_name'] ?? $user['name']);
     $studentNo = (string) ($r['student_number'] ?? $studentRef);
+    $termDisplay = trim((string) ($r['academic_year'] ?? '') . ' ' . (string) ($r['semester'] ?? ''));
     $lines = is_array($r['items'] ?? $r['allocations'] ?? null) ? ($r['items'] ?? $r['allocations']) : [];
-    $grossStr = (string) ($r['gross_total'] ?? $r['gross_amount'] ?? $r['total_amount'] ?? $r['amount'] ?? '0.00');
-    $refundStr = (string) ($r['refunded_total'] ?? $r['refunded_amount'] ?? '0.00');
-    $netStr = (string) ($r['net_total'] ?? $r['net_amount'] ?? $r['amount'] ?? $grossStr);
-    $refundC = pms_decimal_to_centavos($refundStr);
-    $words = pms_amount_in_words($netStr);
-    $cashierName = (string) ($r['cashier_name'] ?? $r['verified_by_name'] ?? 'Official System Verification');
-    $blankRows = max(0, 6 - max(1, count($lines)));
+    $grossRaw = $r['gross_total'] ?? $r['gross_amount'] ?? $r['total_amount'] ?? $r['amount'] ?? null;
+    $refundRaw = $r['refunded_total'] ?? $r['refunded_amount'] ?? '0.00';
+    $netRaw = $r['net_total'] ?? $r['net_amount'] ?? $r['amount'] ?? $grossRaw;
+    $grossStr = is_string($grossRaw) || is_int($grossRaw) ? (string) $grossRaw : null;
+    $refundStr = is_string($refundRaw) || is_int($refundRaw) ? (string) $refundRaw : '0.00';
+    $netStr = is_string($netRaw) || is_int($netRaw) ? (string) $netRaw : null;
+    $refundC = pms_decimal_to_centavos($refundStr) ?? 0;
+    $netC = pms_decimal_to_centavos($netStr);
+    $words = $netC !== null ? pms_amount_in_words($netStr) : 'Amount unavailable';
     $channelDisplay = $type === 'cash_sale'
         ? 'Cashier School Store (Cash)'
-        : (trim((string) ($r['payment_method'] ?? '') . ' ' . (string) ($r['payment_channel'] ?? '')) ?: 'Official Payment');
+        : (trim((string) ($r['payment_method'] ?? '') . ' ' . (string) ($r['payment_channel'] ?? '')) ?: 'Verified Payment');
+    $statusLabel = (string) ($r['status'] ?? $r['payment_status'] ?? 'Verified');
 ?>
-    <article class="pms-bcp-invoice" aria-label="Bestlink College of the Philippines Invoice Exempt">
-        <div class="pms-bcp-head">
-            <img class="pms-bcp-crest" src="assets/img/bcp-crest.png" alt="Bestlink College Crest">
-            <div class="pms-bcp-school">
+    <article class="pms-ack-doc" aria-label="Bestlink College of the Philippines Payment Acknowledgement">
+        <div class="pms-ack-head">
+            <img class="pms-ack-crest" src="assets/img/bcp-crest.png" alt="Bestlink College Crest">
+            <div class="pms-ack-school">
                 <h1>BESTLINK COLLEGE OF THE PHILIPPINES, INC.</h1>
-                <p>NON-VAT REG. TIN [SCHOOL TIN]</p>
-                <p>1071 QUIRINO HIGHWAY KALIGAYAHAN NOVALICHES 1124</p>
-                <p>QUEZON CITY NCR, SECOND DISTRICT PHILIPPINES</p>
-                <p>TEL. # 3417-4355 / 8930-1565</p>
+                <p>1071 Quirino Highway, Kaligayahan, Novaliches, Quezon City</p>
+                <p>Tel. # 3417-4355 / 8930-1565</p>
+            </div>
+            <div class="pms-ack-tag">
+                <strong>PAYMENT ACKNOWLEDGEMENT</strong>
+                <span>STUDENT DIGITAL COPY</span>
             </div>
         </div>
 
-        <div class="pms-bcp-title-row">
+        <div class="pms-ack-meta-grid">
             <div>
-                <div class="fw-bold" style="font-size:13px;"><?= e($seriesNo) ?></div>
-                <div style="font-size:12px;">&#9745; CASH SALES &nbsp; &#9744; CHARGE SALES</div>
+                <small>Student Name</small>
+                <strong><?= e($studentName) ?></strong>
             </div>
-            <div class="pms-bcp-inv-word">
-                <strong>INVOICE</strong>
-                <span>(EXEMPT)</span>
-                <div style="margin-top:4px;font-family:Arial,sans-serif;font-size:12px;">
-                    Invoice No. <span class="pms-bcp-inv-no"><?= e($invNo) ?></span>
-                </div>
-                <div style="margin-top:4px;border:1px solid #1f1f1f;padding:2px 8px;font-family:Arial,sans-serif;font-size:12px;display:inline-block;">
-                    Date: <strong><?= e($issuedSlash) ?></strong>
-                </div>
+            <div>
+                <small>Student Number</small>
+                <strong><?= e($studentNo) ?></strong>
             </div>
+            <div>
+                <small>Receipt / Reference No.</small>
+                <strong class="pms-ack-ref"><?= e($docNo) ?></strong>
+            </div>
+            <div>
+                <small>Date Verified</small>
+                <strong><?= e($issuedDisplay) ?></strong>
+            </div>
+            <div>
+                <small>Payment Method / Channel</small>
+                <strong><?= e($channelDisplay) ?></strong>
+            </div>
+            <div>
+                <small>Status</small>
+                <div><?= pms_status_badge($statusLabel) ?></div>
+            </div>
+            <?php if ($termDisplay !== ''): ?>
+                <div>
+                    <small>Academic Term</small>
+                    <strong><?= e($termDisplay) ?></strong>
+                </div>
+            <?php endif; ?>
+            <?php if ($receiptNo !== '' && $referenceNo !== '' && $receiptNo !== $referenceNo): ?>
+                <div>
+                    <small>Transaction Reference</small>
+                    <strong><?= e($referenceNo) ?></strong>
+                </div>
+            <?php endif; ?>
         </div>
 
-        <div class="pms-bcp-box">
-            <div class="fw-bold mb-1">SOLD TO:</div>
-            <div>Registered Name: <strong><?= e($studentName) ?></strong> (<?= e($studentNo) ?>)</div>
-            <div>TIN: —</div>
-            <div>Payment Channel: <?= e($channelDisplay) ?></div>
-        </div>
-
-        <table class="pms-bcp-table">
-            <thead>
-                <tr>
-                    <th style="width:52%;">Item Description / Nature of Service</th>
-                    <th style="width:12%;">Quantity</th>
-                    <th style="width:18%;">Unit Price</th>
-                    <th style="width:18%;">Amount</th>
-                </tr>
-            </thead>
-            <tbody>
-                <?php if ($lines === []): ?>
+        <div class="sp-table-wrap mb-3">
+            <table class="table table-sm align-middle mb-0 pms-ack-table">
+                <thead>
                     <tr>
-                        <td><?= e($type === 'cash_sale' ? 'School Merchandise Purchase' : 'Academic Tuition / Fee Payment') ?></td>
-                        <td class="text-center">1</td>
-                        <td class="text-end"><?= e(pms_peso($grossStr)) ?></td>
-                        <td class="text-end"><?= e(pms_peso($grossStr)) ?></td>
+                        <th style="width:52%;">Particulars / Item Description</th>
+                        <th class="text-center" style="width:12%;">Qty</th>
+                        <th class="text-end" style="width:18%;">Unit Price</th>
+                        <th class="text-end" style="width:18%;">Amount</th>
                     </tr>
-                <?php else: ?>
-                    <?php foreach ($lines as $ln):
-                        $baseDesc = (string) ($ln['item_name'] ?? $ln['fee_name'] ?? $ln['description'] ?? 'Fee Item');
-                        $variantStr = trim((string) ($ln['variant_name'] ?? ''));
-                        $desc = $variantStr !== '' ? ($baseDesc . ' (' . $variantStr . ')') : $baseDesc;
-                        $qty = (int) ($ln['quantity'] ?? 1);
-                        $unitAmt = (string) ($ln['unit_price'] ?? $ln['allocated_amount'] ?? $ln['gross_line_total'] ?? $ln['line_total'] ?? $ln['amount'] ?? '0.00');
-                        $lineAmt = (string) ($ln['gross_line_total'] ?? $ln['line_total'] ?? $ln['allocated_amount'] ?? $ln['amount'] ?? $unitAmt);
-                    ?>
+                </thead>
+                <tbody>
+                    <?php if ($lines === []): ?>
                         <tr>
-                            <td><?= e($desc) ?></td>
-                            <td class="text-center"><?= e((string) $qty) ?></td>
-                            <td class="text-end"><?= e(pms_peso($unitAmt)) ?></td>
-                            <td class="text-end"><?= e(pms_peso($lineAmt)) ?></td>
+                            <td><?= e($type === 'cash_sale' ? 'School Store Purchase' : 'Academic Tuition / Fee Payment') ?></td>
+                            <td class="text-center">1</td>
+                            <td class="text-end"><?= e(pms_peso($grossStr)) ?></td>
+                            <td class="text-end fw-semibold"><?= e(pms_peso($grossStr)) ?></td>
                         </tr>
-                    <?php endforeach; ?>
-                <?php endif; ?>
-                <?php for ($i = 0; $i < $blankRows; $i++): ?>
-                    <tr><td>&nbsp;</td><td></td><td></td><td></td></tr>
-                <?php endfor; ?>
-            </tbody>
-        </table>
-
-        <div class="pms-bcp-bottom">
-            <div>
-                <div class="mb-2">&#9745; Received the amount of:</div>
-                <div style="border-bottom:1px solid #1f1f1f;padding-bottom:3px;font-weight:700;"><?= e($words) ?></div>
-                <div class="text-center small text-muted mb-3">(in words)</div>
-
-                <div style="margin-top:18px;border-bottom:1px solid #1f1f1f;text-align:center;font-weight:700;padding-bottom:2px;"><?= e($cashierName) ?></div>
-                <div class="text-center fw-bold" style="font-size:11px;">CASHIER / VERIFIED BY</div>
-                <div class="text-center" style="font-size:10px;margin-top:4px;">VALID ONLY IF COUNTER SIGNED BY CASHIER</div>
-                <div class="text-center" style="font-size:10px;text-decoration:underline;">THIS DOCUMENT IS NOT VALID FOR CLAIM OF INPUT TAXES.</div>
-            </div>
-
-            <div>
-                <table class="pms-bcp-table mb-2">
-                    <tr><td>Total Sales</td><td class="text-end fw-semibold"><?= e(pms_peso($grossStr)) ?></td></tr>
-                    <tr><td>Less: Discount (SC/PWD/NAAC/MOVI/SP)</td><td class="text-end">₱0.00</td></tr>
-                    <tr><td>Less: Withholding Tax</td><td class="text-end">₱0.00</td></tr>
-                    <?php if ($refundC > 0): ?>
-                        <tr><td style="color:#b91c1c;">Less: Approved Refund</td><td class="text-end" style="color:#b91c1c;">-<?= e(pms_peso($refundStr)) ?></td></tr>
+                    <?php else: ?>
+                        <?php foreach ($lines as $ln):
+                            $baseDesc = (string) ($ln['item_name'] ?? $ln['fee_name'] ?? $ln['description'] ?? 'Fee Item');
+                            $variantStr = trim((string) ($ln['variant_name'] ?? ''));
+                            $desc = $variantStr !== '' ? ($baseDesc . ' (' . $variantStr . ')') : $baseDesc;
+                            $qty = (int) ($ln['quantity'] ?? 1);
+                            $unitAmt = isset($ln['unit_price']) ? (string) $ln['unit_price'] : (isset($ln['allocated_amount']) ? (string) $ln['allocated_amount'] : (isset($ln['gross_line_total']) ? (string) $ln['gross_line_total'] : null));
+                            $lineAmt = isset($ln['gross_line_total']) ? (string) $ln['gross_line_total'] : (isset($ln['allocated_amount']) ? (string) $ln['allocated_amount'] : (isset($ln['line_total']) ? (string) $ln['line_total'] : $unitAmt));
+                        ?>
+                            <tr>
+                                <td><?= e($desc) ?></td>
+                                <td class="text-center"><?= e((string) $qty) ?></td>
+                                <td class="text-end"><?= e(pms_peso($unitAmt)) ?></td>
+                                <td class="text-end fw-semibold"><?= e(pms_peso($lineAmt)) ?></td>
+                            </tr>
+                        <?php endforeach; ?>
                     <?php endif; ?>
-                    <tr><td class="fw-bold">TOTAL AMOUNT DUE</td><td class="text-end fw-bold"><?= e(pms_peso($netStr)) ?></td></tr>
-                </table>
-                <div class="pms-bcp-box mb-0" style="font-size:10.5px;">
-                    <div>SC/PWD/NAAC/MOVI / Solo Parent ID No.: ___________________</div>
-                    <div class="mt-1">SC/PWD/NAAC/MOVI / SP Signature: ________________________</div>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="pms-ack-totals-grid">
+            <div class="pms-ack-words">
+                <small>Amount in Words</small>
+                <strong><?= e($words) ?></strong>
+            </div>
+            <div class="pms-ack-summary">
+                <div class="pms-ack-summary-row">
+                    <span>Gross Amount</span>
+                    <strong><?= e(pms_peso($grossStr)) ?></strong>
+                </div>
+                <?php if ($refundC > 0): ?>
+                    <div class="pms-ack-summary-row text-danger">
+                        <span>Less: Approved Refund</span>
+                        <strong>-<?= e(pms_peso($refundStr)) ?></strong>
+                    </div>
+                <?php endif; ?>
+                <div class="pms-ack-summary-row pms-ack-summary-row--total">
+                    <span>Net Amount Paid</span>
+                    <strong><?= e(pms_peso($netStr)) ?></strong>
                 </div>
             </div>
         </div>
 
-        <div class="pms-bcp-footer">
-            <div>
-                <div class="pms-bcp-copy">STUDENT'S COPY</div>
-                <div>BIR Permit OCN: — &nbsp;|&nbsp; Loose Leaf Permit No.: —</div>
-            </div>
-            <div class="text-end">
-                <div>Date of ATP: — &nbsp;|&nbsp; Date Issued: <?= e($issuedDash) ?></div>
-                <div style="color:#6b7280;font-weight:600;">STUDENT PORTAL DIGITAL COPY</div>
-            </div>
+        <div class="pms-ack-footer">
+            <p class="mb-0">
+                <strong>Digital Payment Acknowledgement:</strong> Generated by the Bestlink College of the Philippines Student Portal from verified Payment Management System records. This is not an official BIR invoice; request a counter-signed official receipt from the Cashier Office when required.
+            </p>
         </div>
     </article>
 <?php endif; ?>

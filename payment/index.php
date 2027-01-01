@@ -25,9 +25,9 @@ $acctSummary = is_array($sumData['account_summary'] ?? null) ? $sumData['account
 $terms = is_array($acctSummary['terms'] ?? null) ? $acctSummary['terms'] : [];
 $pendingIntents = is_array($sumData['pending_intents'] ?? null) ? $sumData['pending_intents'] : [];
 $channels = is_array($sumData['available_channels'] ?? null) ? $sumData['available_channels'] : [];
-$studentCredit = is_array($acctSummary['student_credit'] ?? null) ? $acctSummary['student_credit'] : ['available_credit' => '0.00'];
+$studentCredit = is_array($acctSummary['student_credit'] ?? null) ? $acctSummary['student_credit'] : [];
 $activeEnv = (string) ($sumData['active_environment'] ?? 'live');
-$consolidatedOutstanding = (string) ($acctSummary['consolidated_outstanding'] ?? '0.00');
+$consolidatedOutstanding = isset($acctSummary['consolidated_outstanding']) ? (string) $acctSummary['consolidated_outstanding'] : null;
 
 // Resolve selected Academic Term (explicit ?billing_id=..., else active OPEN term, else latest term)
 $requestedBillingId = (int) ($_GET['billing_id'] ?? 0);
@@ -59,9 +59,10 @@ $soaRes = ($selectedBillingId > 0 && $studentRef !== null && $configured)
     ? pms_api('GET', 'me/payments/soa/' . $selectedBillingId, $user, null, null, 'pms:soa:' . $selectedBillingId, 15)
     : null;
 
-$soaPayload = ($soaRes && $soaRes['ok'] && is_array($soaRes['data'])) ? $soaRes['data'] : null;
-$soaTerm = is_array($soaPayload['soa'] ?? null) ? $soaPayload['soa'] : $selectedTerm;
-$officialPayments = is_array($soaPayload['official_payments'] ?? null) ? $soaPayload['official_payments'] : [];
+$soaLoadFailed = ($soaRes !== null && !$soaRes['ok']);
+$soaPayload = (!$soaLoadFailed && $soaRes && is_array($soaRes['data'])) ? $soaRes['data'] : null;
+$soaTerm = (!$soaLoadFailed && is_array($soaPayload['soa'] ?? null)) ? $soaPayload['soa'] : null;
+$officialPayments = (!$soaLoadFailed && is_array($soaPayload['official_payments'] ?? null)) ? $soaPayload['official_payments'] : [];
 $isCached = !empty($summaryRes['cached']) || !empty($soaRes['cached']);
 $cachedAt = !empty($soaRes['cached']) ? ($soaRes['cached_at'] ?? null) : ($summaryRes['cached_at'] ?? null);
 
@@ -80,7 +81,7 @@ portal_header(
     'Review your itemized tuition, miscellaneous, and supplementary fees, verified payments, and pay eligible balances online via QR Ph.'
 );
 ?>
-<link rel="stylesheet" href="assets/css/payment/payment.css?v=2">
+<link rel="stylesheet" href="assets/css/payment/payment.css?v=3">
 
 <?php if ($studentRef === null): ?>
     <div class="pms-banner pms-banner--warn" role="alert">
@@ -130,7 +131,7 @@ portal_header(
                     </select>
                 </form>
             <?php endif; ?>
-            <?php if ($soaTerm !== null): ?>
+            <?php if (!$soaLoadFailed && $soaTerm !== null): ?>
                 <button type="button" class="btn btn-soft btn-sm" onclick="window.print()">
                     <i class="fa-solid fa-print me-1"></i>Print SOA
                 </button>
@@ -139,7 +140,7 @@ portal_header(
     </div>
 
     <!-- Print-Only Institutional SOA Header -->
-    <?php if ($soaTerm !== null): ?>
+    <?php if (!$soaLoadFailed && $soaTerm !== null): ?>
         <div class="d-none d-print-block text-center border-bottom pb-3 mb-3">
             <img src="assets/img/bcp-crest.png" alt="BCP" style="width:48px;height:auto;" class="mb-1">
             <h2 class="h5 fw-bold mb-0">BESTLINK COLLEGE OF THE PHILIPPINES, INC.</h2>
@@ -186,7 +187,15 @@ portal_header(
         </section>
     <?php endif; ?>
 
-    <?php if ($soaTerm === null): ?>
+    <?php if ($soaLoadFailed): ?>
+        <div class="pms-banner pms-banner--danger" role="alert">
+            <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+            <div>
+                <strong>Unable to load itemized Statement of Account.</strong>
+                <?= e((string) ($soaRes['error'] ?? 'The Payments service could not return your SOA breakdown for this term. Please try again shortly.')) ?>
+            </div>
+        </div>
+    <?php elseif ($soaTerm === null): ?>
         <?= portal_empty('No academic Statement of Account is posted on your account yet.') ?>
     <?php else:
         $items = is_array($soaTerm['items'] ?? null) ? $soaTerm['items'] : [];
@@ -196,12 +205,12 @@ portal_header(
         $suppB = $grouped['supplementary'];
         $payableOptions = $grouped['payable_options'];
 
-        $termBalanceStr = (string) ($soaTerm['outstanding_balance'] ?? '0.00');
+        $termBalanceStr = isset($soaTerm['outstanding_balance']) ? (string) $soaTerm['outstanding_balance'] : null;
         $termBalanceC = pms_decimal_to_centavos($termBalanceStr);
-        $termPaidStr = (string) ($soaTerm['net_allocated'] ?? '0.00');
-        $termAssessedStr = (string) ($soaTerm['effective_total'] ?? $soaTerm['original_gross'] ?? '0.00');
-        $creditStr = (string) ($studentCredit['available_credit'] ?? '0.00');
-        $canPayOnlineNow = !$isCached && $payableOptions !== [] && $channels !== [];
+        $termPaidStr = isset($soaTerm['net_allocated']) ? (string) $soaTerm['net_allocated'] : null;
+        $termAssessedStr = isset($soaTerm['effective_total']) ? (string) $soaTerm['effective_total'] : (isset($soaTerm['original_gross']) ? (string) $soaTerm['original_gross'] : null);
+        $creditStr = isset($studentCredit['available_credit']) ? (string) $studentCredit['available_credit'] : null;
+        $canPayOnlineNow = !$isCached && $termBalanceC !== null && $termBalanceC > 0 && $payableOptions !== [] && $channels !== [];
     ?>
 
         <!-- 1. Hero Balance Summary Row (BCP Account Statement Style + Payment Button) -->
@@ -211,9 +220,9 @@ portal_header(
                     <div>
                         <div class="fw-semibold text-muted small"><?= e($termLabel($soaTerm)) ?></div>
                         <div class="small text-muted mt-1">Current Balance</div>
-                        <div class="pms-soa-balance-big <?= $termBalanceC > 0 ? '' : 'text-success' ?>"><?= e(pms_peso($termBalanceStr)) ?></div>
+                        <div class="pms-soa-balance-big <?= $termBalanceC === null ? 'text-muted' : ($termBalanceC > 0 ? '' : 'text-success') ?>"><?= e(pms_peso($termBalanceStr)) ?></div>
                     </div>
-                    <?= pms_status_badge((string) ($soaTerm['billing_status'] ?? ($termBalanceC === 0 ? 'Paid' : 'Unpaid'))) ?>
+                    <?= pms_status_badge((string) ($soaTerm['billing_status'] ?? ($termBalanceC === null ? 'Unavailable' : ($termBalanceC === 0 ? 'Paid' : 'Unpaid')))) ?>
                 </div>
 
                 <!-- Tuition + Misc + Supplementary Formula Strip -->
@@ -257,7 +266,11 @@ portal_header(
                 </div>
 
                 <div class="d-flex flex-wrap gap-2">
-                    <?php if ($termBalanceC <= 0): ?>
+                    <?php if ($termBalanceC === null): ?>
+                        <button type="button" class="btn btn-secondary btn-sm" disabled>
+                            <i class="fa-solid fa-circle-exclamation me-1"></i>Balance Unavailable
+                        </button>
+                    <?php elseif ($termBalanceC <= 0): ?>
                         <button type="button" class="btn btn-success btn-sm fw-bold" disabled>
                             <i class="fa-solid fa-circle-check me-1"></i>Fully Paid
                         </button>
@@ -313,15 +326,16 @@ portal_header(
                         </thead>
                         <tbody>
                             <?php foreach ($tuitionB['items'] as $it):
-                                $iBalC = pms_decimal_to_centavos((string) ($it['outstanding'] ?? '0.00'));
-                                $iPaidC = pms_decimal_to_centavos((string) ($it['net_allocated'] ?? '0.00')) + pms_decimal_to_centavos((string) ($it['credit_applications'] ?? '0.00'));
+                                $iBalC = pms_decimal_to_centavos(isset($it['outstanding']) ? (string) $it['outstanding'] : null);
+                                $iPaidC = (pms_decimal_to_centavos(isset($it['net_allocated']) ? (string) $it['net_allocated'] : '0.00') ?? 0)
+                                    + (pms_decimal_to_centavos(isset($it['credit_applications']) ? (string) $it['credit_applications'] : '0.00') ?? 0);
                             ?>
                                 <tr>
                                     <td class="fw-semibold"><?= e((string) ($it['fee_name'] ?? 'Tuition Fee')) ?></td>
-                                    <td class="text-end"><?= e(pms_peso((string) ($it['effective_amount'] ?? $it['original_amount'] ?? '0.00'))) ?></td>
+                                    <td class="text-end"><?= e(pms_peso(isset($it['effective_amount']) ? (string) $it['effective_amount'] : (isset($it['original_amount']) ? (string) $it['original_amount'] : null))) ?></td>
                                     <td class="text-end text-success"><?= e(pms_peso(pms_centavos_to_decimal($iPaidC))) ?></td>
-                                    <td class="text-end fw-bold <?= $iBalC > 0 ? 'text-danger' : 'text-success' ?>"><?= e(pms_peso((string) ($it['outstanding'] ?? '0.00'))) ?></td>
-                                    <td><?= pms_status_badge((string) ($it['status'] ?? 'Unpaid')) ?></td>
+                                    <td class="text-end fw-bold <?= $iBalC === null ? 'text-muted' : ($iBalC > 0 ? 'text-danger' : 'text-success') ?>"><?= e(pms_peso(isset($it['outstanding']) ? (string) $it['outstanding'] : null)) ?></td>
+                                    <td><?= pms_status_badge((string) ($it['status'] ?? ($iBalC === null ? 'Unavailable' : 'Unpaid'))) ?></td>
                                 </tr>
                             <?php endforeach; ?>
                         </tbody>
@@ -406,7 +420,7 @@ portal_header(
                         </thead>
                         <tbody>
                             <?php foreach ($suppB['items'] as $it):
-                                $sBalC = pms_decimal_to_centavos((string) ($it['outstanding'] ?? '0.00'));
+                                $sBalC = pms_decimal_to_centavos(isset($it['outstanding']) ? (string) $it['outstanding'] : null);
                                 $sPayDt = !empty($it['last_payment_date']) ? portal_date((string) $it['last_payment_date'], 'M j, Y') : '—';
                                 $sBillDt = !empty($it['billing_date']) ? portal_date((string) $it['billing_date'], 'M j, Y') : '—';
                             ?>
@@ -414,15 +428,15 @@ portal_header(
                                     <td class="fw-semibold">
                                         <?= e((string) ($it['fee_name'] ?? 'Supplementary Fee')) ?>
                                         <?php if (!empty($it['source_context']) && !in_array((string) $it['source_context'], ['Enrollment Assessment', 'Enrollment'], true)): ?>
-                                            <span class="badge text-bg-light border fw-normal ms-1"><?= e((string) $it['source_context']) ?></span>
+                                            <span class="badge pms-surface-muted border fw-normal ms-1"><?= e((string) $it['source_context']) ?></span>
                                         <?php endif; ?>
                                     </td>
-                                    <td class="text-end"><?= e(pms_peso((string) ($it['effective_amount'] ?? $it['original_amount'] ?? '0.00'))) ?></td>
-                                    <td><?= pms_status_badge((string) ($it['status'] ?? 'Unpaid')) ?></td>
+                                    <td class="text-end"><?= e(pms_peso(isset($it['effective_amount']) ? (string) $it['effective_amount'] : (isset($it['original_amount']) ? (string) $it['original_amount'] : null))) ?></td>
+                                    <td><?= pms_status_badge((string) ($it['status'] ?? ($sBalC === null ? 'Unavailable' : 'Unpaid'))) ?></td>
                                     <td class="small text-muted"><?= e($sBillDt) ?></td>
                                     <td class="small text-muted"><?= e($sPayDt) ?></td>
-                                    <td class="text-end fw-bold <?= $sBalC > 0 ? 'text-danger' : 'text-success' ?>">
-                                        <?= e(pms_peso((string) ($it['outstanding'] ?? '0.00'))) ?>
+                                    <td class="text-end fw-bold <?= $sBalC === null ? 'text-muted' : ($sBalC > 0 ? 'text-danger' : 'text-success') ?>">
+                                        <?= e(pms_peso(isset($it['outstanding']) ? (string) $it['outstanding'] : null)) ?>
                                     </td>
                                 </tr>
                             <?php endforeach; ?>
@@ -450,7 +464,7 @@ portal_header(
                                 <th class="text-end">Amount</th>
                                 <th>Particulars / Channel</th>
                                 <th>Payment Date</th>
-                                <th class="text-end pms-no-print">Invoice</th>
+                                <th class="text-end pms-no-print">Acknowledgement</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -480,7 +494,11 @@ portal_header(
 
         <!-- Bottom Action Bar (Ported from Backup Student Portal) -->
         <div class="d-flex flex-wrap gap-2 mb-4 pms-no-print">
-            <?php if ($termBalanceC <= 0): ?>
+            <?php if ($termBalanceC === null): ?>
+                <button type="button" class="btn btn-secondary fw-bold" disabled>
+                    <i class="fa-solid fa-circle-exclamation me-1"></i>Balance Unavailable
+                </button>
+            <?php elseif ($termBalanceC <= 0): ?>
                 <button type="button" class="btn btn-success fw-bold" disabled>
                     <i class="fa-solid fa-circle-check me-1"></i>Fully Paid
                 </button>
@@ -521,8 +539,8 @@ portal_header(
                     Verify the recipient shows <strong>Bestlink College of the Philippines</strong> and the exact total amount, then enter your MPIN / OTP to complete payment.
                 </div>
                 <div class="pms-qr-step-box">
-                    <div class="fw-bold mb-1"><span class="pms-qr-step-num">4</span>Save Official Invoice</div>
-                    Return to this tab — once it updates to <strong>Payment Verified</strong>, click <strong>Print Official Invoice</strong> to save your Student's Copy.
+                    <div class="fw-bold mb-1"><span class="pms-qr-step-num">4</span>Save Payment Acknowledgement</div>
+                    Return to this tab — once it updates to <strong>Payment Verified</strong>, click <strong>Print Acknowledgement</strong> to save your digital copy.
                 </div>
             </div>
 
@@ -551,7 +569,7 @@ portal_header(
 
                         <div class="row g-3 mb-3">
                             <div class="col-md-6">
-                                <div class="border rounded-3 p-3 h-100 bg-light">
+                                <div class="border rounded-3 p-3 h-100 pms-surface-muted">
                                     <h6 class="fw-bold mb-2"><i class="fa-solid fa-mobile-screen-button text-primary me-1"></i>Option A — Paying on the SAME Phone</h6>
                                     <ol class="small mb-0 ps-3 d-flex flex-column gap-1">
                                         <li>On the QR checkout screen, tap <strong>Download QR Code</strong> to save the image to your phone gallery.</li>
@@ -563,14 +581,14 @@ portal_header(
                                 </div>
                             </div>
                             <div class="col-md-6">
-                                <div class="border rounded-3 p-3 h-100 bg-light">
+                                <div class="border rounded-3 p-3 h-100 pms-surface-muted">
                                     <h6 class="fw-bold mb-2"><i class="fa-solid fa-laptop text-primary me-1"></i>Option B — Paying Using ANOTHER Phone</h6>
                                     <ol class="small mb-0 ps-3 d-flex flex-column gap-1">
                                         <li>Keep the QR Ph checkout screen open on your laptop or first phone.</li>
                                         <li>Open <strong>GCash, Maya, or your Bank App</strong> on your phone and tap <strong>Scan QR</strong>.</li>
                                         <li>Point your camera directly at the QR Ph code inside the white frame.</li>
                                         <li>Check that the total peso amount matches, then confirm with your MPIN/OTP.</li>
-                                        <li>Wait a few seconds on the portal screen until <strong>Payment Verified</strong> appears, then print your Official Invoice.</li>
+                                        <li>Wait a few seconds on the portal screen until <strong>Payment Verified</strong> appears, then print your Payment Acknowledgement.</li>
                                     </ol>
                                 </div>
                             </div>
@@ -668,7 +686,7 @@ portal_header(
                                     </div>
                                 </div>
 
-                                <div class="small text-muted border rounded-3 p-2 bg-light" data-pms-fee-preview></div>
+                                <div class="small text-muted border rounded-3 p-2 pms-surface-muted" data-pms-fee-preview></div>
                             </div>
                             <div class="modal-footer">
                                 <button type="button" class="btn btn-soft" data-bs-dismiss="modal">Cancel</button>
@@ -684,5 +702,5 @@ portal_header(
     <?php endif; ?>
 <?php endif; ?>
 
-<script src="assets/js/payment/checkout.js?v=2" defer></script>
+<script src="assets/js/payment/checkout.js?v=3" defer></script>
 <?php portal_footer();

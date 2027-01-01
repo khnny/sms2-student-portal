@@ -17,18 +17,18 @@ $studentRef = pms_student_ref($user);
 $concernId = (int) ($_GET['id'] ?? $_POST['concern_id'] ?? 0);
 
 if ($concernId <= 0) {
-    portal_redirect('payment/concerns.php');
+    portal_redirect(portal_url('payment/concerns.php'));
 }
 
 // Handle Student Reply POST
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     if (!portal_csrf_ok()) {
         portal_flash('Your form session expired. Please try again.', 'warning');
-        portal_redirect('payment/concern-detail.php?id=' . $concernId);
+        portal_redirect(portal_url('payment/concern-detail.php?id=' . $concernId));
     }
     if ($studentRef === null || !pms_is_configured()) {
         portal_flash('Unable to send reply right now.', 'warning');
-        portal_redirect('payment/concerns.php');
+        portal_redirect(portal_url('payment/concerns.php'));
     }
 
     $message = trim((string) ($_POST['message'] ?? ''));
@@ -36,13 +36,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 
     if ($message === '' || mb_strlen($message) < 3) {
         portal_flash('Please enter your reply message before sending.', 'warning');
-        portal_redirect('payment/concern-detail.php?id=' . $concernId);
+        portal_redirect(portal_url('payment/concern-detail.php?id=' . $concernId));
     }
 
     $upload = pms_read_receipt_upload('receipt_image');
     if (!$upload['ok']) {
         portal_flash((string) ($upload['error'] ?? 'Invalid receipt image.'), 'danger');
-        portal_redirect('payment/concern-detail.php?id=' . $concernId);
+        portal_redirect(portal_url('payment/concern-detail.php?id=' . $concernId));
     }
 
     $payload = ['message' => $message];
@@ -56,7 +56,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     } else {
         portal_flash((string) ($replyRes['error'] ?? 'Unable to submit reply.'), 'danger');
     }
-    portal_redirect('payment/concern-detail.php?id=' . $concernId);
+    portal_redirect(portal_url('payment/concern-detail.php?id=' . $concernId));
 }
 
 $res = ($studentRef !== null && pms_is_configured())
@@ -70,7 +70,7 @@ $latestRequest = is_array($c['latest_officer_request'] ?? null) ? $c['latest_off
 
 portal_header('Payment Concern #' . $concernId, 'payment/concerns.php', $user, 'Track Accounting Officer review progress and reply if additional information is requested.');
 ?>
-<link rel="stylesheet" href="assets/css/payment/payment.css?v=2">
+<link rel="stylesheet" href="assets/css/payment/payment.css?v=3">
 
 <div class="d-flex flex-wrap gap-2 mb-3">
     <a class="btn btn-soft btn-sm" href="payment/concerns.php"><i class="fa-solid fa-arrow-left me-1"></i>Back to Payment Concerns</a>
@@ -156,7 +156,7 @@ portal_header('Payment Concern #' . $concernId, 'payment/concerns.php', $user, '
         <p class="mb-3"><?= nl2br(e((string) ($c['description'] ?? ''))) ?></p>
 
         <?php if (!empty($c['receipt']['has_receipt']) || !empty($c['has_receipt'])): ?>
-            <div class="small text-muted border rounded-3 p-2 bg-light">
+            <div class="small text-muted border rounded-3 p-2 pms-surface-muted">
                 <i class="fa-solid fa-paperclip me-1"></i>
                 Attached receipt on file: <strong><?= e((string) ($c['receipt']['file_name'] ?? $c['receipt']['filename'] ?? 'Receipt Image')) ?></strong>
                 <?php if (!empty($c['receipt']['mime_type'])): ?>

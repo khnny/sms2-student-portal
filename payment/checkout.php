@@ -18,14 +18,14 @@ $studentRef = pms_student_ref($user);
 
 if ($studentRef === null || !pms_is_configured()) {
     portal_flash($studentRef === null ? 'No student number on file.' : 'Payments service is not configured yet.', 'warning');
-    portal_redirect('payment/index.php');
+    portal_redirect(portal_url('payment/index.php'));
 }
 
 // Handle POST actions (create or cancel)
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     if (!portal_csrf_ok()) {
         portal_flash('Your form session expired. Please try again.', 'warning');
-        portal_redirect('payment/index.php');
+        portal_redirect(portal_url('payment/index.php'));
     }
 
     $action = trim((string) ($_POST['action'] ?? ''));
@@ -34,7 +34,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         $ref = trim((string) ($_POST['reference_number'] ?? ''));
         if ($ref === '') {
             portal_flash('Missing payment reference to cancel.', 'warning');
-            portal_redirect('payment/index.php');
+            portal_redirect(portal_url('payment/index.php'));
         }
         $res = pms_api('POST', 'me/payments/checkout/' . rawurlencode($ref) . '/cancel', $user, [], pms_uuid_v4(), null, 15);
         unset($_SESSION['pms_qr_cache'][$ref]);
@@ -43,7 +43,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         } else {
             portal_flash((string) ($res['error'] ?? 'Could not cancel payment attempt.'), 'danger');
         }
-        portal_redirect('payment/index.php');
+        portal_redirect(portal_url('payment/index.php'));
     }
 
     if ($action === 'create') {
@@ -56,9 +56,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         $billingItemId = (int) ($parts[1] ?? 0);
         $idemKey = trim((string) ($_POST['idempotency_key'] ?? '')) ?: pms_uuid_v4();
 
-        if ($billingId <= 0 || !preg_match('/^\d+(\.\d{1,2})?$/', $amount) || pms_decimal_to_centavos($amount) <= 0) {
+        $amountCents = pms_decimal_to_centavos($amount);
+        if ($billingId <= 0 || !preg_match('/^\d+(\.\d{1,2})?$/', $amount) || $amountCents === null || $amountCents <= 0) {
             portal_flash('Please enter a valid payment amount.', 'warning');
-            portal_redirect('payment/index.php');
+            portal_redirect(portal_url('payment/index.php'));
         }
 
         $baseUrl = rtrim(portal_base_url(), '/');
@@ -82,7 +83,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 $msg = 'You already have an active pending online payment. Please resume or cancel it from the Pending banner before starting a new one.';
             }
             portal_flash($msg, 'warning');
-            portal_redirect('payment/index.php');
+            portal_redirect(portal_url('payment/index.php'));
         }
 
         $d = is_array($res['data']['checkout'] ?? null) ? $res['data']['checkout'] : $res['data'];
@@ -107,21 +108,21 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         }
 
         if ($ref !== '') {
-            portal_redirect('payment/checkout.php?ref=' . rawurlencode($ref));
+            portal_redirect(portal_url('payment/checkout.php?ref=' . rawurlencode($ref)));
         }
 
         portal_flash('Checkout initiated. Review your Statement of Account or Payment History for updates.', 'info');
-        portal_redirect('payment/index.php');
+        portal_redirect(portal_url('payment/index.php'));
     }
 
-    portal_redirect('payment/index.php');
+    portal_redirect(portal_url('payment/index.php'));
 }
 
 // GET view: show live checkout status & QR Ph frame
 $ref = trim((string) ($_GET['ref'] ?? ''));
 if ($ref === '') {
     portal_flash('Returned from payment gateway. Review your updated Statement of Account below.', 'info');
-    portal_redirect('payment/index.php');
+    portal_redirect(portal_url('payment/index.php'));
 }
 
 $statusRes = pms_api('GET', 'me/payments/checkout/' . rawurlencode($ref) . '/status', $user, null, null, null, 15);
@@ -140,7 +141,7 @@ $isVerified = in_array(strtolower($paymentStatus), ['verified', 'paid'], true);
 
 portal_header('QR Ph Online Checkout', 'payment/index.php', $user, 'Scan or download your QR Ph code to pay using GCash, Maya, or any QR Ph bank app.');
 ?>
-<link rel="stylesheet" href="assets/css/payment/payment.css?v=2">
+<link rel="stylesheet" href="assets/css/payment/payment.css?v=3">
 
 <div class="mb-3">
     <a class="btn btn-soft btn-sm" href="payment/index.php"><i class="fa-solid fa-arrow-left me-1"></i>Back to Statement of Account (SOA)</a>
@@ -204,9 +205,9 @@ portal_header('QR Ph Online Checkout', 'payment/index.php', $user, 'Scan or down
                 </div>
             <?php endif; ?>
 
-            <div class="border rounded-3 p-3 bg-light text-start small mb-3">
+            <div class="border rounded-3 p-3 pms-surface-muted text-start small mb-3">
                 <div class="d-flex justify-content-between"><span>Fee Amount</span><strong><?= e(pms_peso($amountStr)) ?></strong></div>
-                <?php if (pms_decimal_to_centavos($feeStr) > 0): ?>
+                <?php if ((pms_decimal_to_centavos($feeStr) ?? 0) > 0): ?>
                     <div class="d-flex justify-content-between"><span>Online Convenience Fee</span><span><?= e(pms_peso($feeStr)) ?></span></div>
                 <?php endif; ?>
                 <div class="d-flex justify-content-between border-top pt-2 mt-2 fw-bold fs-6">
@@ -242,7 +243,7 @@ portal_header('QR Ph Online Checkout', 'payment/index.php', $user, 'Scan or down
                    class="btn btn-primary btn-sm fw-bold"
                    href="payment/receipt.php?type=payment&amp;id=<?= e((string) $paymentId) ?>"
                    <?= $paymentId > 0 ? '' : 'hidden' ?>>
-                    <i class="fa-solid fa-receipt me-1"></i>View / Print Official Invoice
+                    <i class="fa-solid fa-receipt me-1"></i>View / Print Payment Acknowledgement
                 </a>
                 <a class="btn btn-soft btn-sm" href="payment/index.php">Back to Statement of Account (SOA)</a>
             </div>
@@ -258,5 +259,5 @@ portal_header('QR Ph Online Checkout', 'payment/index.php', $user, 'Scan or down
     </div>
 <?php endif; ?>
 
-<script src="assets/js/payment/checkout.js?v=2" defer></script>
+<script src="assets/js/payment/checkout.js?v=3" defer></script>
 <?php portal_footer();
