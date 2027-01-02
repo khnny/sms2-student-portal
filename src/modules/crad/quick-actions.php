@@ -74,7 +74,7 @@ function portal_quick_status(string $key, array $steps, ?string $payment, ?strin
             preg_match('/approved|completed|cleared|confirmed|(?<!un)paid|done/i', $status) === 1 => 'done',
             default => 'waiting',
         };
-        return [ucfirst(str_replace('_', ' ', $status)), $state];
+        return [portal_status_word($status), $state];
     }
     $stepKey = ['proposal' => 'title', 'panel' => 'defense'][$key] ?? $key;
     foreach ($steps as $step) {

@@ -50,6 +50,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($endpoints[$do])) {
             is_array($result) && !empty($result['ok']) ? 'success' : 'danger');
         portal_redirect(portal_url($self) . '#change');
     }
+    if (isset($_POST['ai_consent']) && $do === 'progress') {
+        $result = portal_api('me/research/ai-consent', 'POST', ['decision' => $_POST['ai_consent'] === 'agreed' ? 'agreed' : 'refused']);
+        $saved = is_array($result) && !empty($result['ok']);
+        portal_flash($saved ? (string) $result['message'] : (string) ($GLOBALS['portal_api_last_error'] ?? 'That could not be sent right now. Please try again.'), $saved ? 'success' : 'danger');
+        portal_redirect(portal_url($self));
+    }
     $in = static fn(string $k, int $max = 2000): string => mb_substr(trim((string) ($_POST[$k] ?? '')), 0, $max);
     $token = static function (): string {
         $t = (string) ($_POST['submission_token'] ?? '');
@@ -105,6 +111,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($endpoints[$do])) {
             }
             break;
         case 'payment':
+            if ((int) ($_POST['member_id'] ?? 0) > 0) { // the receipt of one member
+                $form = ['stage' => $in('stage', 20), 'member_id' => (string) (int) $_POST['member_id']];
+                $file = ['payment_file', portal_upload_from_request('payment_file', 10, $images)];
+                break;
+            }
             $numbers = [];
             foreach ((array) ($_POST['member_or'] ?? []) as $memberId => $number) {
                 $numbers[(string) (int) $memberId] = is_scalar($number) ? mb_substr(trim((string) $number), 0, 80) : '';
@@ -272,5 +283,5 @@ if ($inWindow) {
     exit;
 }
 ?>
-<script src="assets/js/crad/step-forms.js?v=1" defer></script>
+<script src="assets/js/crad/step-forms.js?v=2" defer></script>
 <?php portal_footer();

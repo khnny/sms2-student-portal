@@ -108,6 +108,12 @@ function portal_flash(?string $message = null, string $type = 'info'): ?array
     return is_array($flash) ? $flash : null;
 }
 
+/** The one name people read for each defense. SMS 2 saves the first one as "Pre-Oral" or "Proposal Defense". */
+function portal_defense_label(string $type): string
+{
+    return preg_match('/pre-?oral|proposal/i', $type) ? 'Pre-Oral Defense' : (stripos($type, 'final') !== false ? 'Final Defense' : ($type !== '' ? $type : 'Defense'));
+}
+
 function portal_date(?string $iso, string $format = 'M j, Y'): string
 {
     if ($iso === null || $iso === '') {

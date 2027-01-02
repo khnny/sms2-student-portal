@@ -8,6 +8,7 @@
  */
 declare(strict_types=1);
 require_once __DIR__ . '/src/core/bootstrap.php';
+require_once __DIR__ . '/src/modules/payment/helpers.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
@@ -21,24 +22,33 @@ function webhook_reply(int $status, array $body): never
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     webhook_reply(405, ['error' => 'method_not_allowed']);
 }
-if (PORTAL_WEBHOOK_SECRET === '') {
+$pmsWebhookSecret = defined('PORTAL_PMS_WEBHOOK_SECRET') ? PORTAL_PMS_WEBHOOK_SECRET : '';
+if (PORTAL_WEBHOOK_SECRET === '' && $pmsWebhookSecret === '') {
     webhook_reply(503, ['error' => 'webhook_secret_not_configured']);
 }
 
 $body = (string) file_get_contents('php://input', false, null, 0, 1048576);
 $timestamp = (int) ($_SERVER['HTTP_X_SMS2_TIMESTAMP'] ?? 0);
 $signature = (string) ($_SERVER['HTTP_X_SMS2_SIGNATURE'] ?? '');
-$expected = 'sha256=' . hash_hmac('sha256', $timestamp . '.' . $body, PORTAL_WEBHOOK_SECRET);
 
 if ($timestamp <= 0 || abs(time() - $timestamp) > 300) {
     webhook_reply(401, ['error' => 'stale_or_missing_timestamp']);
 }
-if (!hash_equals($expected, $signature)) {
+if ($signature === '') {
     webhook_reply(401, ['error' => 'bad_signature']);
 }
 
 $event = json_decode($body, true);
-if (!is_array($event) || empty($event['id']) || empty($event['type']) || !preg_match('/^[0-9a-f-]{36}$/', (string) $event['id'])) {
+$eventType = (is_array($event) && isset($event['type']) && is_string($event['type'])) ? $event['type'] : '';
+
+// PORTAL_PMS_WEBHOOK_SECRET is accepted ONLY for payment.* events.
+// Both SMS 2 (e.g., CRAD `payment.required`) and PMS (`payment.billing_posted`, etc.) send `payment.*` events,
+// so `payment.*` accepts either configured secret while all non-`payment.*` events strictly require PORTAL_WEBHOOK_SECRET.
+if (!pms_webhook_signature_valid($eventType, $timestamp, $body, $signature, PORTAL_WEBHOOK_SECRET, $pmsWebhookSecret)) {
+    webhook_reply(401, ['error' => 'bad_signature']);
+}
+
+if (!is_array($event) || empty($event['id']) || $eventType === '' || !preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/', (string) $event['id'])) {
     webhook_reply(400, ['error' => 'bad_payload']);
 }
 

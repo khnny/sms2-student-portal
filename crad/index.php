@@ -27,7 +27,7 @@ portal_header('My Research', 'crad/index.php', $user, '', $loaded && portal_new_
 ?>
 <?php if ($loaded && portal_new_design()): ?>
     <div class="rw" data-rw><div class="rw-grid" data-rw-grid><?= portal_research_cards($statement) ?></div></div>
-    <script src="assets/js/crad/step-forms.js?v=1" defer></script>
+    <script src="assets/js/crad/step-forms.js?v=2" defer></script>
     <script src="assets/js/crad/research-window.js?v=1" defer></script>
 <?php elseif ($loaded): ?>
     <link rel="stylesheet" href="assets/css/crad/research-statement.css?v=1">

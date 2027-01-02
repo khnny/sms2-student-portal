@@ -34,6 +34,11 @@ defined('PORTAL_API_URL') || define('PORTAL_API_URL', rtrim(portal_env('PORTAL_A
 defined('PORTAL_CLIENT_ID') || define('PORTAL_CLIENT_ID', portal_env('PORTAL_CLIENT_ID', 'student-portal'));
 defined('PORTAL_CLIENT_SECRET') || define('PORTAL_CLIENT_SECRET', portal_env('PORTAL_CLIENT_SECRET'));
 defined('PORTAL_WEBHOOK_SECRET') || define('PORTAL_WEBHOOK_SECRET', portal_env('PORTAL_WEBHOOK_SECRET'));
+// Payment Management System (PMS) API v1 (HMAC-SHA256 student:self) and payment.* webhook secret.
+defined('PORTAL_PMS_API_URL') || define('PORTAL_PMS_API_URL', rtrim(portal_env('PORTAL_PMS_API_URL', ''), '/'));
+defined('PORTAL_PMS_CLIENT_ID') || define('PORTAL_PMS_CLIENT_ID', portal_env('PORTAL_PMS_CLIENT_ID', ''));
+defined('PORTAL_PMS_CLIENT_SECRET') || define('PORTAL_PMS_CLIENT_SECRET', portal_env('PORTAL_PMS_CLIENT_SECRET', ''));
+defined('PORTAL_PMS_WEBHOOK_SECRET') || define('PORTAL_PMS_WEBHOOK_SECRET', portal_env('PORTAL_PMS_WEBHOOK_SECRET', ''));
 // Public URL of this portal, e.g. http://localhost/sms2-student-portal (auto-detected when empty)
 defined('PORTAL_PUBLIC_URL') || define('PORTAL_PUBLIC_URL', rtrim(portal_env('PORTAL_PUBLIC_URL'), '/'));
 

@@ -6,6 +6,8 @@ require_once __DIR__ . '/src/core/layout.php';
 require_once __DIR__ . '/src/core/home-summary.php';
 require_once __DIR__ . '/src/modules/crad/research-dates.php';
 require_once __DIR__ . '/src/modules/crad/step-track.php';
+require_once __DIR__ . '/src/modules/payment/client.php';
+require_once __DIR__ . '/src/modules/payment/helpers.php';
 $user = portal_require_login();
 
 $me = portal_api('me');
@@ -15,12 +17,13 @@ $defenses = portal_api('me/defenses') ?? [];
 $clearance = portal_api('me/clearance') ?? ['clearances' => [], 'payments' => []];
 $announcements = array_slice(portal_api('announcements') ?? [], 0, 4);
 $notifications = array_slice(portal_local_notifications($user, 5), 0, 4);
+$pmsBalance = pms_dashboard_balance_summary($user);
 
 $deadlines = array_slice(portal_open_dates(portal_research_dates($defenses, portal_api('me/research/timeline') ?? [], $research)), 0, 4);
 
 $upcoming = null;
 foreach (array_reverse($defenses) as $d) {
-    if (!empty($d['starts_at']) && strtotime($d['starts_at']) >= strtotime('today')) {
+    if (($d['result'] ?? null) === null && !empty($d['starts_at']) && strtotime($d['starts_at']) >= strtotime('today')) {
         $upcoming = $d;
         break;
     }
@@ -105,6 +108,13 @@ portal_header('Dashboard', 'dashboard', $user);
             <div class="sp-section-h"><h2>Clearance and payment</h2><a href="crad/clearance.php" class="sp-link-more">View details</a></div>
             <div class="sp-status"><span class="sp-ic sm green"><i class="fa-solid fa-clipboard-check"></i></span><span>Research clearance</span><?= portal_status_badge($latestClearance['status'] ?? 'Not started') ?></div>
             <div class="sp-status"><span class="sp-ic sm rose"><i class="fa-solid fa-receipt"></i></span><span>College payment</span><?= portal_status_badge($latestPayment['status'] ?? 'Not uploaded') ?></div>
+            <?php if (is_array($pmsBalance)): ?>
+                <a class="sp-status text-decoration-none" href="payment/index.php">
+                    <span class="sp-ic sm blue"><i class="fa-solid fa-wallet"></i></span>
+                    <span>Account Balance<?= $pmsBalance['cached'] && $pmsBalance['cached_at'] ? ' <small class="text-muted">(saved ' . e(date('M j', $pmsBalance['cached_at'])) . ')</small>' : '' ?></span>
+                    <span class="fw-bold"><?= e($pmsBalance['balance']) ?></span>
+                </a>
+            <?php endif; ?>
             <div class="sp-status"><span class="sp-ic sm violet"><i class="fa-solid fa-person-chalkboard"></i></span><span>Next defense</span><?= $upcoming ? '<span class="badge text-bg-primary">' . e(portal_date($upcoming['starts_at'], 'M j, g:i A')) . '</span>' : portal_status_badge('Not scheduled') ?></div>
         </section>
         <section class="portal-card">

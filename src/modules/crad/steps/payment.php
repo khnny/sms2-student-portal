@@ -5,7 +5,7 @@
  */
 ?>
 <section class="portal-card">
-    <?= portal_step_head('fa-receipt', 'College payment', $tone, $step, 'Payment') ?>
+    <?= portal_step_head('fa-receipt', 'College payment', $tone, $step, 'Payment', $status[1]) ?>
     <?php if (!is_array($data)): ?>
         <?= portal_empty('Your payments could not be loaded right now. Please refresh the page.') ?>
     <?php elseif (empty($data['available'])): ?>
@@ -24,6 +24,8 @@
                 </dl>
                 <?php if ($p['locked_reason'] !== ''): ?>
                     <?= portal_note($p['locked_reason'], 'fa-lock') ?>
+                <?php elseif ($editing && $members && !empty($data['receipt_per_member']) && ($p['file_name'] === '' || array_filter(array_column($members, 'receipt_file')))): ?>
+                    <?php require __DIR__ . '/payment-receipts.php'; ?>
                 <?php elseif ($editing): ?>
                     <?php if ($canSend): ?><?= portal_note($p['status'] === 'rejected' ? 'Admin returned this payment. Correct the numbers or choose a new picture, then press Send to Admin.' : 'Not sent to Admin yet. Check the O.R. number of each member, then press Send to Admin.', 'fa-circle-info', 'mb-3') ?><?php endif; ?>
                     <?php if ($p['status'] === 'pending'): ?><?= portal_note('Sent to Admin. Upload again only if the picture or a number is wrong.', 'fa-circle-check', 'mb-3') ?><?php endif; ?>
@@ -39,7 +41,7 @@
                                         <input class="form-control" id="or_<?= e($p['stage'] . '_' . $m['id']) ?>" name="member_or[<?= (int) $m['id'] ?>]" maxlength="80" autocomplete="off" value="<?= e($m['or_number']) ?>"<?= $canSend ? ' required' : '' ?>>
                                     </div>
                                 <?php endforeach; ?>
-                                <?php if (count($members) > 1): ?><button type="button" class="btn btn-soft btn-sm" data-sp-or-same hidden>One receipt for all: copy the first number</button><?php endif; ?>
+                                <?php if (count($members) > 1): ?><div class="form-text">Each member needs their own receipt. An O.R. number can be used only once.</div><?php endif; ?>
                                 <?php if (!$canSend): ?><div class="form-text">Leave a number blank to have it read from the picture. You check it before it goes to Admin.</div><?php endif; ?>
                             </fieldset>
                         <?php else: ?>

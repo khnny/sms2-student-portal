@@ -61,9 +61,9 @@ function portal_header(string $title, string $active, array $user, string $lead 
     <link rel="stylesheet" href="assets/vendor/bootstrap/bootstrap.min.css">
     <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="assets/vendor/fonts/inter.css">
-    <link rel="stylesheet" href="assets/css/portal.css?v=16">
+    <link rel="stylesheet" href="assets/css/portal.css?v=17">
     <link rel="stylesheet" href="assets/css/buttons.css?v=1">
-    <?php if (portal_new_design()): ?><link rel="stylesheet" href="assets/css/daan.css?v=3"><?php endif; ?>
+    <?php if (portal_new_design()): ?><link rel="stylesheet" href="assets/css/daan.css?v=4"><?php endif; ?>
 
 </head>
 <body class="sms-app" data-sp-idle="<?= e((string) portal_idle_seconds()) ?>" data-sp-user="<?= e((string) $user['id']) ?>" data-sp-page="<?= e(portal_current_page()) ?>" data-sp-csrf="<?= e(portal_csrf_token()) ?>">
@@ -198,6 +198,15 @@ function portal_initials(string $name): string
     return $first . $last;
 }
 
+/** Words for a status that SMS 2 stores as a code: clearance_done -> Cleared. */
+function portal_status_word(string $status): string
+{
+    if (!preg_match('/^[a-z0-9_]+$/', $status)) {
+        return $status;
+    }
+    return ['clearance_done' => 'Cleared', 'crad_received' => 'With CRAD'][$status] ?? ucfirst(str_replace('_', ' ', $status));
+}
+
 function portal_status_badge(?string $status): string
 {
     $s = strtolower((string) $status);
@@ -208,14 +217,11 @@ function portal_status_badge(?string $status): string
         $class = 'text-bg-danger';
     } elseif (preg_match('/scheduled/', $s)) {
         $class = 'text-bg-info';
-    } elseif (preg_match('/pending|review|submitted|progress|sent|assigned|active/', $s)) {
+    } elseif (preg_match('/pending|waiting|with crad|crad_received|review|submitted|progress|sent|assigned|active/', $s)) {
         $class = 'text-bg-primary';
     }
     $label = $status !== null && $status !== '' ? (string) $status : 'None';
-    if (preg_match('/^[a-z0-9_]+$/', $label)) {
-        $label = ucfirst(str_replace('_', ' ', $label)); // clearance_done -> Clearance done
-    }
-    return '<span class="badge ' . $class . '">' . e($label) . '</span>';
+    return '<span class="badge ' . $class . '">' . e(portal_status_word($label)) . '</span>';
 }
 
 function portal_empty(string $text): string
@@ -224,11 +230,11 @@ function portal_empty(string $text): string
 }
 
 /** Card heading used by the step forms (src/modules/<key>/steps/*.php). */
-function portal_step_head(string $icon, string $title, string $tone, ?array $step, string $fallback): string
+function portal_step_head(string $icon, string $title, string $tone, ?array $step, string $fallback, ?string $status = null): string
 {
     return '<div class="d-flex align-items-center gap-3 mb-3"><span class="sp-ic ' . e($tone) . '"><i class="fa-solid ' . e($icon) . '"></i></span>'
         . '<div class="flex-grow-1"><div class="small text-muted fw-semibold text-uppercase">' . e($step ? 'Step ' . $step['no'] : $fallback) . '</div>'
-        . '<div class="fw-bold fs-5" style="color:var(--ink)">' . e($title) . '</div></div>' . portal_status_badge($step['status'] ?? null) . '</div>';
+        . '<div class="fw-bold fs-5" style="color:var(--ink)">' . e($title) . '</div></div>' . portal_status_badge($status ?? $step['status'] ?? null) . '</div>';
 }
 
 function portal_note(string $text, string $icon = 'fa-circle-info', string $class = ''): string

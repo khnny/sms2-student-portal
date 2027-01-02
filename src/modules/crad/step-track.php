@@ -49,6 +49,9 @@ function portal_step_headline(array $step): string
     if (($step['key'] ?? '') === 'defense' && stripos((string) ($step['status'] ?? ''), 'scheduled') !== false) {
         return 'Your defense is scheduled';
     }
+    if (($step['key'] ?? '') === 'defense' && ($step['state'] ?? '') === 'current' && stripos((string) ($step['status'] ?? ''), 'final defense') !== false) {
+        return 'Apply for your Final Defense';
+    }
     if (($step['key'] ?? '') === 'manuscript' && stripos((string) ($step['status'] ?? ''), 'recommends') !== false) {
         return 'Work on Chapters 4 and 5';
     }

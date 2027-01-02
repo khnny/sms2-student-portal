@@ -1,6 +1,8 @@
 <?php
 /** Progress update form (included by crad/step.php). Uses $data from GET me/research/progress. */
 $targets = array_column(portal_list_rows($step), 'Target', 'Milestone');
+$consent = is_array($data['ai_consent'] ?? null) ? $data['ai_consent'] : null; // an older SMS 2 does not send it
+$mustAnswer = $consent && $consent['decision'] === '' && !empty($consent['can_answer']);
 $open = array_values(array_filter($data['milestones'] ?? [], static fn($m) => !empty($m['can_submit'])));
 ?>
 <section class="portal-card">
@@ -10,7 +12,18 @@ $open = array_values(array_filter($data['milestones'] ?? [], static fn($m) => !e
     <?php elseif (empty($data['available'])): ?>
         <?= portal_note($data['message'], 'fa-lock') ?>
     <?php else: ?>
-        <?php if ($open === []): ?>
+        <?php if ($mustAnswer): ?>
+            <form method="post" action="<?= e($self) ?>" class="mb-3">
+                <?= portal_csrf_field() ?>
+                <h2 class="fs-5 fw-bold">May the AI read your group's papers?</h2>
+                <p><?= e($consent['notice']) ?></p>
+                <p class="text-muted small">You answer once for the whole group. You can change the answer later on this page. After you answer, you can send your update.</p>
+                <div class="d-flex gap-2 justify-content-end flex-wrap sp-form-actions">
+                    <button class="btn btn-soft" name="ai_consent" value="refused">We do not agree</button>
+                    <button class="btn btn-primary" name="ai_consent" value="agreed">We agree</button>
+                </div>
+            </form>
+        <?php elseif ($open === []): ?>
             <?= portal_note('No milestone is open for an update right now. Each one opens again after your adviser responds.') ?>
         <?php else: ?>
             <form method="post" action="<?= e($self) ?>" enctype="multipart/form-data" data-sp-upload data-max-mb="<?= e((string) (int) ($data['max_mb'] ?? 10)) ?>">
@@ -44,6 +57,23 @@ $open = array_values(array_filter($data['milestones'] ?? [], static fn($m) => !e
                     <button class="btn btn-primary" type="submit"><i class="fa-solid fa-paper-plane me-1"></i>Send update</button>
                 </div>
             </form>
+        <?php endif; ?>
+        <?php if ($consent && !$mustAnswer): ?>
+            <div class="sp-section-h mt-4"><h2>AI review of your papers</h2></div>
+            <?php if ($consent['decision'] === ''): ?>
+                <p class="mb-3">Your group leader<?= $consent['leader_name'] !== '' ? ', ' . e($consent['leader_name']) . ',' : '' ?> has not answered yet if the AI may read your papers. Until then your adviser reviews them without it.</p>
+            <?php else: ?>
+                <p class="mb-2">Your group <?= $consent['decision'] === 'agreed' ? 'agreed to' : 'did not agree to' ?> the AI review<?= $consent['decided_at'] ? ' on ' . e(portal_date($consent['decided_at'])) : '' ?>. Your adviser always reviews your papers.</p>
+                <?php if (!empty($consent['can_answer'])): $other = $consent['decision'] === 'agreed' ? 'refused' : 'agreed'; ?>
+                    <details class="mb-3"><summary>Change the answer</summary>
+                        <form method="post" action="<?= e($self) ?>" class="mt-2">
+                            <?= portal_csrf_field() ?>
+                            <p><?= e($consent['notice']) ?></p>
+                            <button class="btn btn-soft" name="ai_consent" value="<?= $other ?>"><?= $other === 'agreed' ? 'We agree now' : 'We do not agree anymore' ?></button>
+                        </form>
+                    </details>
+                <?php endif; ?>
+            <?php endif; ?>
         <?php endif; ?>
         <div class="sp-section-h mt-4"><h2>Milestones</h2></div>
         <div class="table-responsive mb-3"><table class="table table-sm align-middle mb-0">
