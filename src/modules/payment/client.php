@@ -307,13 +307,14 @@ function pms_dashboard_balance_summary(array $user): ?array
 
 /**
  * Groups SOA fee items into Tuition/Academic, Miscellaneous (Non-Academic), and Supplementary/Other
- * buckets using exact integer centavos (zero PHP floats).
+ * buckets using exact integer centavos (zero PHP floats). A bucket's balance is null (status 'Unavailable')
+ * when PMS sends no readable balance for one of its items, so it is never shown as paid by mistake.
  *
  * @param list<array<string,mixed>> $items
  * @return array{
- *   tuition:array{items:list<array<string,mixed>>,assessed_centavos:int,paid_centavos:int,balance_centavos:int,status:string,billing_date:?string},
- *   miscellaneous:array{items:list<array<string,mixed>>,assessed_centavos:int,paid_centavos:int,balance_centavos:int,status:string,billing_date:?string},
- *   supplementary:array{items:list<array<string,mixed>>,assessed_centavos:int,paid_centavos:int,balance_centavos:int,status:string,billing_date:?string},
+ *   tuition:array{items:list<array<string,mixed>>,assessed_centavos:int,paid_centavos:int,balance_centavos:?int,status:string,billing_date:?string},
+ *   miscellaneous:array{items:list<array<string,mixed>>,assessed_centavos:int,paid_centavos:int,balance_centavos:?int,status:string,billing_date:?string},
+ *   supplementary:array{items:list<array<string,mixed>>,assessed_centavos:int,paid_centavos:int,balance_centavos:?int,status:string,billing_date:?string},
  *   payable_options:list<array{value:string,allocation_context:string,billing_item_id:int,label:string,amount:string,amount_centavos:int}>
  * }
  */
@@ -364,19 +365,21 @@ function pms_group_soa_items(array $items, ?string $defaultBillingDate = null): 
         $assessedC = pms_decimal_to_centavos(isset($item['effective_amount']) ? (string) $item['effective_amount'] : (isset($item['original_amount']) ? (string) $item['original_amount'] : '0.00')) ?? 0;
         $paidC = (pms_decimal_to_centavos(isset($item['net_allocated']) ? (string) $item['net_allocated'] : '0.00') ?? 0)
             + (pms_decimal_to_centavos(isset($item['credit_applications']) ? (string) $item['credit_applications'] : '0.00') ?? 0);
-        $balC = pms_decimal_to_centavos(isset($item['outstanding']) ? (string) $item['outstanding'] : '0.00') ?? 0;
+        $balC = pms_decimal_to_centavos(isset($item['outstanding']) ? (string) $item['outstanding'] : null);
 
         $buckets[$bucketKey]['items'][] = $item;
         $buckets[$bucketKey]['assessed_centavos'] += $assessedC;
         $buckets[$bucketKey]['paid_centavos'] += $paidC;
-        $buckets[$bucketKey]['balance_centavos'] += $balC;
+        $buckets[$bucketKey]['balance_centavos'] = ($balC === null || $buckets[$bucketKey]['balance_centavos'] === null)
+            ? null
+            : $buckets[$bucketKey]['balance_centavos'] + $balC;
         if (!empty($item['billing_date']) && $buckets[$bucketKey]['billing_date'] === $defaultBillingDate) {
             $buckets[$bucketKey]['billing_date'] = (string) $item['billing_date'];
         }
 
         // Context-aware online payable options (strictly exclude Tuition online per school policy)
         $onlinePayable = array_key_exists('online_payable', $item) ? (bool) $item['online_payable'] : ($bucketKey !== 'tuition');
-        if ($onlinePayable && $balC > 0) {
+        if ($onlinePayable && $balC !== null && $balC > 0) {
             $srcCtx = trim((string) ($item['source_context'] ?? 'Enrollment Assessment'));
             $isEnrollmentCtx = in_array($srcCtx, ['Enrollment Assessment', 'Enrollment', ''], true);
             if ($isEnrollmentCtx && $bucketKey === 'miscellaneous') {
@@ -400,6 +403,8 @@ function pms_group_soa_items(array $items, ?string $defaultBillingDate = null): 
     foreach ($buckets as $k => $b) {
         if ($b['items'] === []) {
             $buckets[$k]['status'] = 'Paid';
+        } elseif ($b['balance_centavos'] === null) {
+            $buckets[$k]['status'] = 'Unavailable';
         } elseif ($b['balance_centavos'] <= 0) {
             $buckets[$k]['status'] = 'Paid';
         } elseif ($b['paid_centavos'] > 0) {
